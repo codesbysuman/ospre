@@ -1,0 +1,280 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Bookmark,
+  BookOpen,
+  Brain,
+  FilePlus2,
+  FolderOpen,
+  Search,
+} from 'lucide-react'
+import { dbClient } from '~/core/storage/db-client'
+import { parseFrontmatter } from '~/core/markdown/frontmatter'
+import type { NoteRecord } from '~/core/storage/types'
+import { ImportModal } from '~/components/AppShell/ImportModal'
+import { MobileDock } from '~/components/AppShell/MobileDock'
+
+export const Route = createFileRoute('/home')({
+  component: LibraryHomePage,
+})
+
+interface EnrichedNote extends NoteRecord {
+  topic?: string
+  source?: string
+  bookmarkCount: number
+  recallCount: number
+  weakCount: number
+}
+
+function LibraryHomePage() {
+  const [notes, setNotes] = useState<EnrichedNote[]>([])
+  const [loading, setLoading] = useState(true)
+  const [activeSubject, setActiveSubject] = useState<string>('All')
+  const [query, setQuery] = useState('')
+  const [importOpen, setImportOpen] = useState(false)
+
+  const loadLibrary = async () => {
+    setLoading(true)
+    const rawNotes = await dbClient.listNotes()
+    const enriched = await Promise.all(
+      rawNotes.map(async (note) => {
+        const [bms, logs] = await Promise.all([
+          dbClient.listBookmarks(note.id),
+          dbClient.listRecallLogs(note.id),
+        ])
+        const { frontmatter } = parseFrontmatter(note.rawMd)
+        return {
+          ...note,
+          subject: frontmatter.subject || note.subject || 'General',
+          topic: frontmatter.topic,
+          source: frontmatter.source,
+          tags: frontmatter.tags,
+          bookmarkCount: bms.length,
+          recallCount: logs.length,
+          weakCount: logs.filter((l) => l.isHighConfidenceError || l.score < 50).length,
+        }
+      }),
+    )
+    setNotes(enriched)
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    void loadLibrary()
+  }, [])
+
+  const subjects = useMemo(() => {
+    const unique = Array.from(new Set(notes.map((n) => n.subject))).sort()
+    return ['All', ...unique]
+  }, [notes])
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return notes.filter((note) => {
+      if (activeSubject !== 'All' && note.subject !== activeSubject) return false
+      if (!q) return true
+      const hay = `${note.title} ${note.subject} ${note.topic ?? ''} ${note.tags.join(' ')} ${note.source ?? ''}`.toLowerCase()
+      return hay.includes(q)
+    })
+  }, [notes, activeSubject, query])
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, EnrichedNote[]>()
+    for (const note of filtered) {
+      const list = map.get(note.subject) ?? []
+      list.push(note)
+      map.set(note.subject, list)
+    }
+    return Array.from(map.entries())
+  }, [filtered])
+
+  const handleImport = async (rawMd: string) => {
+    await dbClient.importNote(rawMd)
+    await loadLibrary()
+  }
+
+  return (
+    <div className="min-h-screen bg-canvas text-text-primary">
+      <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-border-subtle bg-canvas/95 px-4 backdrop-blur-sm sm:px-6">
+        <div className="flex items-center gap-3">
+          <Link
+            to="/"
+            className="flex items-center gap-1.5 text-sm font-semibold tracking-tight text-text-primary hover:text-accent"
+            translate="no"
+          >
+            <BookOpen className="h-4 w-4 text-accent" aria-hidden="true" />
+            <span>Ospre</span>
+          </Link>
+          <span className="h-4 w-px bg-border-subtle" aria-hidden="true" />
+          <span className="text-xs font-medium text-text-secondary">Library</span>
+        </div>
+
+        <nav
+          aria-label="Primary navigation"
+          className="hidden items-center gap-5 text-xs font-medium text-text-secondary md:flex"
+        >
+          <Link to="/home" className="text-text-primary">
+            Home
+          </Link>
+          <Link to="/mock-tests" className="hover:text-text-primary">
+            Tests
+          </Link>
+          <Link to="/settings" className="hover:text-text-primary">
+            Profile
+          </Link>
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="inline-flex h-7 items-center gap-1.5 rounded bg-accent px-2.5 text-xs font-semibold text-[#0b1116] hover:bg-[var(--accent-primary-hover)]"
+          >
+            <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
+            Import .md
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" className="mx-auto max-w-6xl px-5 py-8 sm:px-6 lg:py-10">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-text-primary">Your Notes</h1>
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" aria-hidden="true" />
+            <label htmlFor="library-filter" className="sr-only">
+              Filter notes by title, subject, or tag
+            </label>
+            <input
+              id="library-filter"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter notes or tags…"
+              className="w-full rounded-md border border-border-subtle bg-surface py-1.5 pr-3 pl-8 text-xs text-text-primary placeholder:text-text-muted focus:border-accent"
+            />
+          </div>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Filter by subject"
+          className="mt-6 flex flex-wrap items-center gap-1.5 border-b border-border-subtle pb-3"
+        >
+          {subjects.map((subject) => {
+            const active = activeSubject === subject
+            const count =
+              subject === 'All' ? notes.length : notes.filter((n) => n.subject === subject).length
+            return (
+              <button
+                key={subject}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => setActiveSubject(subject)}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? 'bg-[var(--accent-primary-muted)] text-accent'
+                    : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                }`}
+              >
+                {subject}{' '}
+                <span className="ml-1 tabular-nums text-[11px] opacity-75">{count}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {loading ? (
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-busy="true">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-36 animate-pulse rounded-lg bg-surface" />
+            ))}
+          </div>
+        ) : grouped.length === 0 ? (
+          <div className="mt-10 rounded-lg border border-dashed border-border-strong bg-surface/40 p-10 text-center">
+            <FolderOpen className="mx-auto mb-2 h-6 w-6 text-text-muted" aria-hidden="true" />
+            <p className="text-sm font-medium text-text-primary">No matching notes</p>
+            <p className="mt-1 text-xs text-text-secondary">
+              Clear your filter or import a standard Markdown file to get started.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-8 space-y-10">
+            {grouped.map(([subject, items]) => (
+              <section key={subject} className="space-y-3">
+                <div className="flex items-center justify-between border-b border-border-subtle pb-2">
+                  <h2 className="text-sm font-semibold text-text-primary">{subject}</h2>
+                  <span className="text-xs tabular-nums text-text-muted">
+                    {items.length} note{items.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {items.map((note) => (
+                    <Link
+                      key={note.id}
+                      to="/note/$noteId"
+                      params={{ noteId: note.id }}
+                      className="group flex flex-col justify-between rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-accent/60 hover:bg-surface-hover"
+                    >
+                      <div>
+                        <h3 className="text-sm font-semibold leading-snug text-text-primary group-hover:text-accent">
+                          {note.title}
+                        </h3>
+                        {note.topic && note.topic !== note.title && (
+                          <p className="mt-1 text-xs text-text-secondary">{note.topic}</p>
+                        )}
+                        {note.tags.length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            {note.tags.slice(0, 4).map((tag) => (
+                              <span
+                                key={tag}
+                                className="rounded border border-border-subtle bg-canvas px-1.5 py-0.5 text-[10px] text-text-muted"
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-3 text-[11px] tabular-nums text-text-muted">
+                        <div className="flex items-center gap-3">
+                          <span className="inline-flex items-center gap-1" title="Bookmarks used">
+                            <Bookmark className="h-3 w-3" aria-hidden="true" />
+                            {note.bookmarkCount}/7
+                          </span>
+                          <span className="inline-flex items-center gap-1" title="Recall checks logged">
+                            <Brain className="h-3 w-3" aria-hidden="true" />
+                            {note.recallCount}
+                          </span>
+                        </div>
+                        {note.weakCount > 0 ? (
+                          <span className="text-[var(--hl-recall-miss)]">
+                            {note.weakCount} weak
+                          </span>
+                        ) : (
+                          <span>{note.source ?? 'local'}</span>
+                        )}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </main>
+
+      <ImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImport={handleImport}
+      />
+      <MobileDock />
+    </div>
+  )
+}
