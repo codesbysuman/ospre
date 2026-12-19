@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { Check, Copy, FileUp, X } from 'lucide-react'
 import { BottomSheet } from '~/components/Drawer/BottomSheet'
 import { NOTE_AI_PROMPT } from '~/core/prompts/ai-prompts'
@@ -149,8 +149,9 @@ export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
   }
 
   return (
-    <AnimatePresence>
-      {open && (
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>
+        {open && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -186,7 +187,8 @@ export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
             {formContent}
           </motion.div>
         </motion.div>
-      )}
-    </AnimatePresence>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   )
 }

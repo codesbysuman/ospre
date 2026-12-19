@@ -9,13 +9,14 @@ export interface DoubtAnswerMatch {
   relevance: number
 }
 
+/** Optional semantic/embedding similarity scorer (0..1), injected when available. */
+export type DoubtSimilarityFn = (query: string, candidate: string) => number
+
 export interface SmartDoubtAnalysis {
   term: string
   frontmatterMatch: FrontmatterDoubt | null
   directAnswer: DoubtAnswerMatch | null
   relatedAnswers: DoubtAnswerMatch[]
-  relatedBoldTerms: string[]
-  elaborativePrompt: string
   hasHiddenAnswerInNote: boolean
 }
 
@@ -60,7 +61,7 @@ const STOP_WORDS = new Set([
   'does', 'do', 'did', 'work', 'mean', 'about', 'there', 'here',
 ])
 
-const DEF_VERBS_RE = /\b(is|are|refers to|means|converts?|produces?|creates?|drives?|allows?|contains?|folds?|serves as|requires?|stabiliz|regulat|transfers?|oxidiz|reduces?|pumps?)\b/i
+const DEF_VERBS_RE = /\b(is|are|refers to|means|converts?|produces?|creates?|drives?|allows?|contains?|folds?|serves as|requires?|stabiliz|regulat|transfers?|oxidiz|reduces?|pumps?|powers?|enables?)\b/i
 const CONTRAST_RE = /\b(unlike|by contrast|however|whereas|instead|without|rather than|not passive)\b/i
 
 function cleanMarkdown(text: string): string {
@@ -71,10 +72,15 @@ function cleanMarkdown(text: string): string {
     .trim()
 }
 
+function normalizeSentence(text: string): string {
+  return text.toLowerCase().replace(/\s+/g, ' ').trim()
+}
+
 function keywordsOf(text: string): string[] {
   return text
     .toLowerCase()
     .replace(/[^\w\s-]/g, ' ')
+    .replace(/-/g, ' ')
     .split(/\s+/)
     .filter((w) => w.length >= 2 && !STOP_WORDS.has(w))
 }
@@ -120,7 +126,9 @@ function indexNoteSentences(rawMd: string): IndexedSentence[] {
     )
 
     // Split paragraph into sentences
-    const cleaned = cleanMarkdown(trimmed.replace(/^[-*]\s+/, '').replace(/^\|/, '').replace(/\|$/g, ''))
+    const cleaned = cleanMarkdown(
+      trimmed.replace(/^[-*]\s+/, '').replace(/^\d+[.)]\s+/, '').replace(/^\|/, '').replace(/\|$/g, ''),
+    )
     const parts = cleaned.split(/(?<=[.!?])\s+/).filter((p) => p.trim().length > 15)
 
     for (const part of parts) {
@@ -136,63 +144,57 @@ function indexNoteSentences(rawMd: string): IndexedSentence[] {
   return out
 }
 
-function buildTailoredPrompt(
-  term: string,
-  heading: string,
-  directSentence?: string,
-): string {
-  if (directSentence && CONTRAST_RE.test(directSentence)) {
-    return `This note contrasts “${term}” with an alternative. Explain in one line what makes ${term} different.`
-  }
-  if (directSentence && /\b(without|halts?|ceases?|stops?|breaks?)\b/i.test(directSentence)) {
-    return `What chain reaction stops or changes if “${term}” is absent in ${heading}?`
-  }
-  if (directSentence && /\b(drives?|creates?|produces?|converts?|transfers?)\b/i.test(directSentence)) {
-    return `Trace the cause → effect step: what triggers “${term}”, and what output does it produce?`
-  }
-  return `In your own words, how does “${term}” support the main idea under “${heading}”?`
-}
-
 export function analyzeDoubtInNote(
   rawMd: string,
   selectedText: string,
   enclosingSentence: string,
-  currentHeading: string,
+  _currentHeading: string,
   customQuestion?: string,
+  similarityFn?: DoubtSimilarityFn,
 ): SmartDoubtAnalysis {
   const { frontmatter } = parseFrontmatter(rawMd)
   const frontmatterMatch = matchFrontmatterDoubt(frontmatter.doubts, selectedText)
   const sentences = indexNoteSentences(rawMd)
-  const queryText = customQuestion?.trim() ? `${customQuestion} ${selectedText}` : selectedText
+  const hasCustomQuestion = Boolean(customQuestion?.trim())
+  const queryText = hasCustomQuestion ? `${customQuestion} ${selectedText}` : selectedText
   const queryKeys = keywordsOf(queryText)
   const selLower = selectedText.toLowerCase().trim()
-  const encLower = enclosingSentence.toLowerCase().trim()
+  const encNorm = normalizeSentence(enclosingSentence)
 
   const scored: DoubtAnswerMatch[] = []
 
   for (const s of sentences) {
     const lower = s.text.toLowerCase()
-    const isSameSentence = encLower && lower === encLower
+    const isEnclosingSentence = encNorm.length > 0 && normalizeSentence(s.text) === encNorm
     const exactHit = selLower.length >= 2 && lower.includes(selLower)
+    const boldHit = s.boldTerms.some((bt) => bt.toLowerCase().includes(selLower))
 
     let score = 0
     for (const key of queryKeys) {
       if (lower.includes(key)) score += key.length >= 5 ? 2.2 : 1.5
     }
-    if (exactHit) score += 2.5
-    if (s.boldTerms.some((bt) => bt.toLowerCase().includes(selLower))) score += 2
+    if (exactHit) score += 2
+    if (boldHit) score += 1.6
     if (DEF_VERBS_RE.test(s.text)) score += 1.4
     if (CONTRAST_RE.test(s.text)) score += 1.1
-    // Slight preference for answers outside the exact sentence you highlighted
-    if (isSameSentence && !customQuestion) score -= 0.4
+
+    // The sentence the user highlighted is usually context, not the answer.
+    if (isEnclosingSentence && !hasCustomQuestion) score -= 3.2
+
+    if (similarityFn) {
+      const sim = similarityFn(queryText, s.text)
+      if (Number.isFinite(sim) && sim > 0) {
+        score += Math.min(1, sim) * 3.2
+      }
+    }
 
     if (score < 2.2) continue
 
     const kind: DoubtAnswerMatch['kind'] = CONTRAST_RE.test(s.text)
       ? 'contrast'
-      : s.boldTerms.some((bt) => bt.toLowerCase().includes(selLower)) && DEF_VERBS_RE.test(s.text)
+      : boldHit && DEF_VERBS_RE.test(s.text)
         ? 'definition'
-        : s.boldTerms.length > 0
+        : boldHit
           ? 'bold-concept'
           : 'context'
 
@@ -217,24 +219,13 @@ export function analyzeDoubtInNote(
   }
 
   const directAnswer = unique[0] ?? null
-  const relatedAnswers = unique.slice(1, 4)
-
-  const relatedBold = new Set<string>()
-  for (const s of sentences) {
-    if (s.text.toLowerCase().includes(selLower) || s.heading === currentHeading) {
-      for (const bt of s.boldTerms) {
-        if (bt.toLowerCase() !== selLower && bt.length <= 36) relatedBold.add(bt)
-      }
-    }
-  }
+  const relatedAnswers = unique.slice(1, 3)
 
   return {
     term: selectedText,
     frontmatterMatch,
     directAnswer,
     relatedAnswers,
-    relatedBoldTerms: Array.from(relatedBold).slice(0, 5),
-    elaborativePrompt: buildTailoredPrompt(selectedText, currentHeading || 'this note', directAnswer?.sentence),
     hasHiddenAnswerInNote: frontmatterMatch !== null || directAnswer !== null,
   }
 }

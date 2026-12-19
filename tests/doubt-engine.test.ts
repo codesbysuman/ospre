@@ -82,4 +82,36 @@ describe('frontmatter doubts, bookmark mode & context resolver', () => {
     })
     expect(ctx.suggestion?.suggestedText).toBe('Mitochondria')
   })
+
+  it('avoids returning the highlighted sentence when another answer exists', () => {
+    const res = analyzeDoubtInNote(
+      SAMPLE_MD,
+      'ATP',
+      'Without oxygen, proton pumping ceases and ATP production drops sharply.',
+      'Hypoxia',
+    )
+    expect(res.directAnswer).not.toBeNull()
+    expect(res.directAnswer?.sentence).not.toContain('proton pumping ceases')
+    expect(res.directAnswer?.sentence.toLowerCase()).toContain('atp')
+  })
+
+  it('returns null answers honestly for terms outside the note', () => {
+    const res = analyzeDoubtInNote(SAMPLE_MD, 'photosynthesis', 'Plants use sunlight.', 'Hypoxia')
+    expect(res.frontmatterMatch).toBeNull()
+    expect(res.directAnswer).toBeNull()
+    expect(res.hasHiddenAnswerInNote).toBe(false)
+  })
+
+  it('accepts an optional embedding similarity scorer for semantic retrieval', () => {
+    const res = analyzeDoubtInNote(
+      SAMPLE_MD,
+      'cellular powerhouse',
+      'Cells need energy.',
+      'Cell Energy',
+      undefined,
+      (_query, candidate) =>
+        candidate.toLowerCase().includes('mitochondria') ? 0.9 : 0,
+    )
+    expect(res.directAnswer?.sentence.toLowerCase()).toContain('mitochondria')
+  })
 })

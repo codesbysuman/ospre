@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { MotionConfig } from 'motion/react'
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -18,10 +19,14 @@ import { extractStudyBlocksFromMarkdown, type StudyBlock } from '~/core/markdown
 import { deriveNoteTitle } from '~/core/markdown/frontmatter'
 import { scoreRecallAttempt, type ConfidenceLevel, type ScoreResult } from '~/core/scorer/scorer'
 import { scheduleNextReview } from '~/core/spacing/fsrs-store'
-import { UnifiedCapture, type CaptureMode } from '~/components/Recall/UnifiedCapture'
 import { MobileDock } from '~/components/AppShell/MobileDock'
+import { useOverlayMode } from '~/components/AppShell/useOverlayMode'
 import { BottomSheet } from '~/components/Drawer/BottomSheet'
-import { TEST_AI_PROMPT } from '~/core/prompts/ai-prompts'
+import type { CaptureMode } from '~/components/Recall/UnifiedCapture'
+
+const UnifiedCapture = lazy(() =>
+  import('~/components/Recall/UnifiedCapture').then((m) => ({ default: m.UnifiedCapture })),
+)
 
 export const Route = createFileRoute('/mock-tests')({
   component: MockTestsPage,
@@ -157,10 +162,20 @@ function MockTestsPage() {
   const [loading, setLoading] = useState(true)
 
   // Create test modal state
+  const overlayMode = useOverlayMode()
   const [createOpen, setCreateOpen] = useState(false)
   const [testMd, setTestMd] = useState('')
   const [createError, setCreateError] = useState<string | null>(null)
   const [copiedPrompt, setCopiedPrompt] = useState(false)
+
+  useEffect(() => {
+    if (!createOpen || overlayMode !== 'dialog') return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCreateOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [createOpen, overlayMode])
 
   const refreshDecks = async () => {
     const [notes, logs] = await Promise.all([dbClient.listNotes(), dbClient.listRecallLogs()])
@@ -173,6 +188,7 @@ function MockTestsPage() {
   }, [])
 
   const current = activeDeck?.items[idx] ?? null
+  const mcqBlock = current?.block.kind === 'mcq' ? current.block : null
 
   const handleGradeQna = async (expectedAnswer: string) => {
     const scored = scoreRecallAttempt(answer, expectedAnswer, confidence)
@@ -229,8 +245,9 @@ function MockTestsPage() {
         <span className="text-xs text-text-secondary">Generate with AI</span>
         <button
           type="button"
-          onClick={() => {
-            void navigator.clipboard.writeText(TEST_AI_PROMPT)
+          onClick={async () => {
+            const { TEST_AI_PROMPT } = await import('~/core/prompts/ai-prompts')
+            await navigator.clipboard.writeText(TEST_AI_PROMPT)
             setCopiedPrompt(true)
             window.setTimeout(() => setCopiedPrompt(false), 2000)
           }}
@@ -285,8 +302,9 @@ function MockTestsPage() {
   )
 
   return (
-    <div className="min-h-screen bg-canvas pb-20 text-text-primary md:pb-0">
-      <header className="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-border-subtle bg-canvas/95 px-4 backdrop-blur-sm">
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-canvas pb-20 text-text-primary md:pb-0">
+        <header className="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-border-subtle bg-canvas/95 px-4 backdrop-blur-sm">
         <Link
           to="/home"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary"
@@ -387,12 +405,12 @@ function MockTestsPage() {
               )}
             </div>
 
-            {current.block.kind === 'mcq' && (
+            {mcqBlock && (
               <div className="space-y-4">
-                <h1 className="text-base font-semibold text-text-primary">{current.block.question}</h1>
+                <h1 className="text-base font-semibold text-text-primary">{mcqBlock.question}</h1>
                 <div className="space-y-2">
-                  {current.block.options.map((opt) => {
-                    const isAnswer = opt.key === current.block.answer
+                  {mcqBlock.options.map((opt) => {
+                    const isAnswer = opt.key === mcqBlock.answer
                     const isChosen = opt.key === mcqChoice
                     return (
                       <button
@@ -417,8 +435,8 @@ function MockTestsPage() {
                 </div>
                 {mcqChoice && (
                   <div className="space-y-3 border-t border-border-subtle pt-3 text-xs">
-                    {current.block.explanation && (
-                      <p className="text-text-secondary">{current.block.explanation}</p>
+                    {mcqBlock.explanation && (
+                      <p className="text-text-secondary">{mcqBlock.explanation}</p>
                     )}
                     <button
                       type="button"
@@ -463,15 +481,17 @@ function MockTestsPage() {
                 <h1 className="text-base font-semibold text-text-primary">{current.block.question}</h1>
                 {!result ? (
                   <div className="space-y-3">
-                    <UnifiedCapture
-                      value={answer}
-                      mode={captureMode}
-                      onChange={(text, src) => {
-                        setAnswer(text)
-                        setCaptureMode(src)
-                      }}
-                      onModeChange={setCaptureMode}
-                    />
+                    <Suspense fallback={null}>
+                      <UnifiedCapture
+                        value={answer}
+                        mode={captureMode}
+                        onChange={(text, src) => {
+                          setAnswer(text)
+                          setCaptureMode(src)
+                        }}
+                        onModeChange={setCaptureMode}
+                      />
+                    </Suspense>
                     <div className="grid grid-cols-3 gap-2">
                       {(['guessing', 'shaky', 'sure'] as const).map((level) => (
                         <button
@@ -524,15 +544,19 @@ function MockTestsPage() {
         ) : null}
       </main>
 
-      {/* Desktop modal + Mobile BottomSheet for Create Test */}
-      <div className="sm:hidden">
-        <BottomSheet open={createOpen} title="Create Markdown Test" ariaLabel="Create Markdown test" onClose={() => setCreateOpen(false)}>
+      {/* Portal BottomSheet on mobile; centered dialog only on tablet/desktop */}
+      {overlayMode === 'sheet' ? (
+        <BottomSheet
+          open={createOpen}
+          title="Create Markdown Test"
+          ariaLabel="Create Markdown test"
+          onClose={() => setCreateOpen(false)}
+        >
           {createForm}
         </BottomSheet>
-      </div>
-      {createOpen && (
+      ) : createOpen ? (
         <div
-          className="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4 sm:flex"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
           onClick={() => setCreateOpen(false)}
         >
           <div
@@ -540,14 +564,14 @@ function MockTestsPage() {
             aria-modal="true"
             aria-label="Create Markdown test"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl rounded-lg border border-border-strong bg-surface p-5 shadow-2xl"
+            className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-lg border border-border-strong bg-surface p-5 shadow-2xl overscroll-contain"
           >
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-text-primary">Create Markdown Test</h2>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                aria-label="Close"
+                aria-label="Close create test dialog"
                 className="inline-flex h-6 w-6 items-center justify-center rounded text-text-muted hover:text-text-primary"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -556,9 +580,10 @@ function MockTestsPage() {
             {createForm}
           </div>
         </div>
-      )}
+      ) : null}
 
       <MobileDock />
-    </div>
+      </div>
+    </MotionConfig>
   )
 }

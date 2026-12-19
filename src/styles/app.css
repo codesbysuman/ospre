@@ -11,13 +11,13 @@
   --border-subtle: #282d36;
   --border-strong: #373f4d;
 
-  --text-primary: #e6e8ec;
-  --text-secondary: #9aa3b2;
-  --text-muted: #768091;
+  --text-primary: #eef1f5;
+  --text-secondary: #a9b3c2;
+  --text-muted: #8a95a8;
 
-  --accent-primary: #6ba8c7;
-  --accent-primary-hover: #83bdd9;
-  --accent-primary-muted: rgba(107, 168, 199, 0.16);
+  --accent-primary: #73b5d4;
+  --accent-primary-hover: #8cc7e2;
+  --accent-primary-muted: rgba(115, 181, 212, 0.16);
 
   /* Customizable Recall & Highlight Tokens */
   --hl-recall-sure: #4ca882;
@@ -29,9 +29,12 @@
   --md-h1-color: #f1f3f6;
   --md-h2-color: #dce3ec;
   --md-h3-color: #c2cdd9;
-  --md-blockquote-border: #6ba8c7;
+  --md-blockquote-border: #73b5d4;
   --md-code-bg: #181b20;
-  --md-link-color: #7db8d6;
+  --md-link-color: #86c8e8;
+  --md-strong-color: #f5d28a;
+  --md-strong-bg: rgba(224, 177, 94, 0.14);
+  --md-strong-border: rgba(240, 190, 110, 0.5);
 
   /* 7 Distinct Bookmark Color-Wheel Slots (Fixed Hues on Dark) */
   --bm-slot-1: #e07a7a;
@@ -95,6 +98,11 @@ select {
 :focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(115, 181, 212, 0.38);
+  color: #ffffff;
 }
 
 /* Skip link */
@@ -166,8 +174,21 @@ select {
 }
 
 .ospre-prose strong {
-  color: #f4f6f9;
-  font-weight: 600;
+  color: var(--md-strong-color);
+  font-weight: 660;
+  background: var(--md-strong-bg);
+  border-bottom: 1px solid var(--md-strong-border);
+  border-radius: 0.22rem;
+  padding: 0.02em 0.2em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.ospre-prose :is(h1, h2, h3, h4) strong {
+  color: inherit;
+  background: none;
+  border-bottom: none;
+  padding: 0;
 }
 
 .ospre-prose a {

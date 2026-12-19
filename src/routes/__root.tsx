@@ -5,7 +5,6 @@ import {
   Scripts,
   createRootRoute,
 } from '@tanstack/react-router'
-import { MotionConfig } from 'motion/react'
 import appCss from '../styles/app.css?url'
 
 export const Route = createRootRoute({
@@ -33,12 +32,10 @@ export const Route = createRootRoute({
 function RootComponent() {
   return (
     <RootDocument>
-      <MotionConfig reducedMotion="user">
-        <a href="#main-content" className="skip-link">
-          Skip to reader content
-        </a>
-        <Outlet />
-      </MotionConfig>
+      <a href="#main-content" className="skip-link">
+        Skip to reader content
+      </a>
+      <Outlet />
     </RootDocument>
   )
 }

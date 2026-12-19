@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence } from 'motion/react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, MotionConfig } from 'motion/react'
 import { Eye, FilePlus2, Pencil } from 'lucide-react'
 import { dbClient } from '~/core/storage/db-client'
 import type {
@@ -15,7 +15,6 @@ import { resolveSelectionContext, type ResolvedContext } from '~/core/context-re
 import { generateBookmarkMeta, generateShortTitle } from '~/core/context-resolver/short-title'
 import { TopBar } from '~/components/AppShell/TopBar'
 import { MobileDock } from '~/components/AppShell/MobileDock'
-import { ImportModal } from '~/components/AppShell/ImportModal'
 import { MarkdownView } from '~/components/Reader/MarkdownView'
 import { EditModeEditor } from '~/components/Reader/EditModeEditor'
 import { SelectionBar, type SelectionRect } from '~/components/Reader/SelectionBar'
@@ -26,10 +25,18 @@ import { BottomSheet } from '~/components/Drawer/BottomSheet'
 import { IndexTab } from '~/components/Drawer/IndexTab'
 import { BookmarkRibbonRail } from '~/components/Drawer/BookmarkRibbonRail'
 import { FindInNoteBar } from '~/components/Search/FindInNoteBar'
-import { GlobalSearchModal } from '~/components/Search/GlobalSearchModal'
 import { ReadAloudBar } from '~/components/Recall/ReadAloudBar'
 import { DoubtPopover } from '~/components/Recall/DoubtPopover'
-import { InlineRecallCard } from '~/components/Recall/InlineRecallCard'
+
+const ImportModal = lazy(() =>
+  import('~/components/AppShell/ImportModal').then((m) => ({ default: m.ImportModal })),
+)
+const GlobalSearchModal = lazy(() =>
+  import('~/components/Search/GlobalSearchModal').then((m) => ({ default: m.GlobalSearchModal })),
+)
+const InlineRecallCard = lazy(() =>
+  import('~/components/Recall/InlineRecallCard').then((m) => ({ default: m.InlineRecallCard })),
+)
 
 export const Route = createFileRoute('/note/$noteId')({
   component: ReaderWorkspace,
@@ -47,6 +54,11 @@ function ReaderWorkspace() {
   const [sheetTab, setSheetTab] = useState<'bookmarks' | 'index' | 'tools'>('bookmarks')
   const [isDraggingText, setIsDraggingText] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [importMounted, setImportMounted] = useState(false)
+  const openImport = () => {
+    setImportMounted(true)
+    setImportOpen(true)
+  }
   const [searchOpen, setSearchOpen] = useState(false)
   const [findOpen, setFindOpen] = useState(false)
   const [findQuery, setFindQuery] = useState('')
@@ -486,8 +498,9 @@ function ReaderWorkspace() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas pb-20 text-text-primary md:pb-0">
-      <TopBar
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-canvas pb-20 text-text-primary md:pb-0">
+        <TopBar
         notes={notes}
         activeNoteId={activeNote?.id ?? noteId}
         mode={mode}
@@ -496,7 +509,7 @@ function ReaderWorkspace() {
         indexDrawerOpen={sheetOpen && sheetTab === 'index'}
         bookmarksSheetOpen={sheetOpen && sheetTab === 'bookmarks'}
         onSelectNote={(id) => handleSelectNote(id)}
-        onOpenImport={() => setImportOpen(true)}
+        onOpenImport={openImport}
         onOpenSearch={() => setSearchOpen(true)}
         onToggleMode={() => setMode((m) => (m === 'read' ? 'edit' : 'read'))}
         onDecreaseFont={() => setFontScale(settings.fontScale - 0.08)}
@@ -718,7 +731,7 @@ function ReaderWorkspace() {
               <button
                 type="button"
                 onClick={() => {
-                  setImportOpen(true)
+                  openImport()
                   setSheetOpen(false)
                 }}
                 className="flex w-full items-center gap-2 rounded-md border border-border-subtle bg-canvas px-3 py-2.5 text-text-primary hover:bg-surface-hover"
@@ -750,18 +763,26 @@ function ReaderWorkspace() {
         }}
       />
 
-      <GlobalSearchModal
-        open={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        onSelectNote={(nextId, q) => handleSelectNote(nextId, q)}
-        onOpenFindInNote={() => setFindOpen(true)}
-      />
+      {searchOpen && (
+        <Suspense fallback={null}>
+          <GlobalSearchModal
+            open={searchOpen}
+            onClose={() => setSearchOpen(false)}
+            onSelectNote={(nextId, q) => handleSelectNote(nextId, q)}
+            onOpenFindInNote={() => setFindOpen(true)}
+          />
+        </Suspense>
+      )}
 
-      <ImportModal
-        open={importOpen}
-        onClose={() => setImportOpen(false)}
-        onImport={handleImport}
-      />
+      {importMounted && (
+        <Suspense fallback={null}>
+          <ImportModal
+            open={importOpen}
+            onClose={() => setImportOpen(false)}
+            onImport={handleImport}
+          />
+        </Suspense>
+      )}
 
       <AnimatePresence>
         {selectionRect && resolvedCtx && (
@@ -823,38 +844,40 @@ function ReaderWorkspace() {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {recallCtx && activeNote && (
-          <InlineRecallCard
-            context={recallCtx}
-            onLogged={async (entry) => {
-              await dbClient.addRecallLog({
-                noteId: activeNote.id,
-                exactText: entry.exactText,
-                heading: entry.heading,
-                inputMode: entry.inputMode,
-                confidence: entry.confidence,
-                score: entry.score,
-                isHighConfidenceError: entry.isHighConfidenceError,
-                nextReviewAt: entry.nextReviewAt,
-              })
-              setRecallCount((c) => c + 1)
-              if (entry.saveMiss) {
-                const missed = await dbClient.addStudyItem({
+      <Suspense fallback={null}>
+        <AnimatePresence>
+          {recallCtx && activeNote && (
+            <InlineRecallCard
+              context={recallCtx}
+              onLogged={async (entry) => {
+                await dbClient.addRecallLog({
                   noteId: activeNote.id,
-                  type: 'recall_miss',
-                  title: recallCtx.shortTitle,
                   exactText: entry.exactText,
                   heading: entry.heading,
-                  noteContent: entry.feedback,
+                  inputMode: entry.inputMode,
+                  confidence: entry.confidence,
+                  score: entry.score,
+                  isHighConfidenceError: entry.isHighConfidenceError,
+                  nextReviewAt: entry.nextReviewAt,
                 })
-                setStudyItems((prev) => [missed, ...prev])
-              }
-            }}
-            onClose={() => setRecallCtx(null)}
-          />
-        )}
-      </AnimatePresence>
+                setRecallCount((c) => c + 1)
+                if (entry.saveMiss) {
+                  const missed = await dbClient.addStudyItem({
+                    noteId: activeNote.id,
+                    type: 'recall_miss',
+                    title: recallCtx.shortTitle,
+                    exactText: entry.exactText,
+                    heading: entry.heading,
+                    noteContent: entry.feedback,
+                  })
+                  setStudyItems((prev) => [missed, ...prev])
+                }
+              }}
+              onClose={() => setRecallCtx(null)}
+            />
+          )}
+        </AnimatePresence>
+      </Suspense>
 
       {toast && (
         <div
@@ -865,6 +888,7 @@ function ReaderWorkspace() {
           {toast}
         </div>
       )}
-    </div>
+      </div>
+    </MotionConfig>
   )
 }

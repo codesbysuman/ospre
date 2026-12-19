@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import {
   Bookmark,
   BookOpen,
@@ -11,8 +11,11 @@ import {
 import { dbClient } from '~/core/storage/db-client'
 import { parseFrontmatter } from '~/core/markdown/frontmatter'
 import type { NoteRecord } from '~/core/storage/types'
-import { ImportModal } from '~/components/AppShell/ImportModal'
 import { MobileDock } from '~/components/AppShell/MobileDock'
+
+const ImportModal = lazy(() =>
+  import('~/components/AppShell/ImportModal').then((m) => ({ default: m.ImportModal })),
+)
 
 export const Route = createFileRoute('/home')({
   component: LibraryHomePage,
@@ -32,6 +35,7 @@ function LibraryHomePage() {
   const [activeSubject, setActiveSubject] = useState<string>('All')
   const [query, setQuery] = useState('')
   const [importOpen, setImportOpen] = useState(false)
+  const [importMounted, setImportMounted] = useState(false)
 
   const loadLibrary = async () => {
     setLoading(true)
@@ -127,7 +131,10 @@ function LibraryHomePage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setImportOpen(true)}
+            onClick={() => {
+              setImportMounted(true)
+              setImportOpen(true)
+            }}
             className="inline-flex h-7 items-center gap-1.5 rounded bg-accent px-2.5 text-xs font-semibold text-[#0b1116] hover:bg-(--accent-primary-hover)"
           >
             <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -269,11 +276,15 @@ function LibraryHomePage() {
         )}
       </main>
 
-      <ImportModal
-        open={importOpen}
-        onClose={() => setImportOpen(false)}
-        onImport={handleImport}
-      />
+      {importMounted && (
+        <Suspense fallback={null}>
+          <ImportModal
+            open={importOpen}
+            onClose={() => setImportOpen(false)}
+            onImport={handleImport}
+          />
+        </Suspense>
+      )}
       <MobileDock />
     </div>
   )

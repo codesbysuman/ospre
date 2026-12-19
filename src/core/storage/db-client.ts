@@ -1,4 +1,3 @@
-import { SEED_NOTES } from '~/data/seed-notes'
 import { computeContentHash } from '~/core/markdown/hash'
 import { deriveNoteTitle, parseFrontmatter } from '~/core/markdown/frontmatter'
 import { findNextAvailableSlot, clampRatio } from '~/core/spacing/bookmarks'
@@ -16,6 +15,7 @@ import {
 } from './types'
 
 const LS_KEY = 'ospre-local-store-v1'
+const LEGACY_SAMPLE_NOTE_IDS = new Set(['bio-cell-04', 'study-retrieval-01'])
 
 interface StoreSnapshot {
   notes: NoteRecord[]
@@ -79,7 +79,7 @@ class OspreDbClient {
         if (result === 'sqlite-opfs') {
           this.worker = worker
           this.backend = 'sqlite-opfs'
-          await this.syncFromSqliteOrSeed()
+          await this.syncFromSqlite()
           return this.backend
         }
       } catch {
@@ -88,9 +88,6 @@ class OspreDbClient {
       }
     }
 
-    if (this.snapshot.notes.length === 0) {
-      await this.seedNotes()
-    }
     return this.backend
   }
 
@@ -112,11 +109,20 @@ class OspreDbClient {
     })
   }
 
-  private async syncFromSqliteOrSeed(): Promise<void> {
+  private async syncFromSqlite(): Promise<void> {
     const rows = await this.execWorker('SELECT * FROM notes ORDER BY updated_at DESC')
-    if (rows.length > 0) {
-      this.snapshot.notes = rows.map((r) => ({
-        id: String(r.id),
+    const notes: NoteRecord[] = []
+    for (const r of rows) {
+      const id = String(r.id)
+      if (LEGACY_SAMPLE_NOTE_IDS.has(id)) {
+        for (const table of ['notes', 'notes_fts', 'bookmarks', 'highlights', 'study_items', 'recall_logs']) {
+          const key = table === 'notes' ? 'id' : 'note_id'
+          await this.execWorker(`DELETE FROM ${table} WHERE ${key} = ?`, [id])
+        }
+        continue
+      }
+      notes.push({
+        id,
         title: String(r.title),
         subject: String(r.subject ?? ''),
         tags: JSON.parse(String(r.tags ?? '[]')) as string[],
@@ -125,14 +131,15 @@ class OspreDbClient {
         lastScrollAnchor: String(r.last_scroll_anchor ?? ''),
         openCount: Number(r.open_count ?? 0),
         updatedAt: String(r.updated_at),
-      }))
+      })
+    }
+    if (notes.length > 0) {
+      this.snapshot.notes = notes
       this.persistLocalSnapshot()
     } else if (this.snapshot.notes.length > 0) {
       for (const note of this.snapshot.notes) {
         await this.upsertNoteInSqlite(note)
       }
-    } else {
-      await this.seedNotes()
     }
   }
 
@@ -176,12 +183,18 @@ class OspreDbClient {
       const raw = window.localStorage.getItem(LS_KEY)
       if (!raw) return
       const parsed = JSON.parse(raw) as Partial<StoreSnapshot>
+      const isLegacyNote = (id: string | undefined) => id !== undefined && LEGACY_SAMPLE_NOTE_IDS.has(id)
+      const notes = (Array.isArray(parsed.notes) ? parsed.notes : []).filter((n) => !isLegacyNote(n.id))
+      const bookmarks = (Array.isArray(parsed.bookmarks) ? parsed.bookmarks : []).filter((b) => !isLegacyNote(b.noteId))
+      const highlights = (Array.isArray(parsed.highlights) ? parsed.highlights : []).filter((h) => !isLegacyNote(h.noteId))
+      const studyItems = (Array.isArray(parsed.studyItems) ? parsed.studyItems : []).filter((i) => !isLegacyNote(i.noteId))
+      const recallLogs = (Array.isArray(parsed.recallLogs) ? parsed.recallLogs : []).filter((l) => !isLegacyNote(l.noteId))
       this.snapshot = {
-        notes: Array.isArray(parsed.notes) ? parsed.notes : [],
-        bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
-        highlights: Array.isArray(parsed.highlights) ? parsed.highlights : [],
-        studyItems: Array.isArray(parsed.studyItems) ? parsed.studyItems : [],
-        recallLogs: Array.isArray(parsed.recallLogs) ? parsed.recallLogs : [],
+        notes,
+        bookmarks,
+        highlights,
+        studyItems,
+        recallLogs,
         settings: parsed.settings
           ? {
               ...DEFAULT_READER_SETTINGS,
@@ -190,6 +203,13 @@ class OspreDbClient {
             }
           : { ...DEFAULT_READER_SETTINGS, colors: { ...DEFAULT_READER_SETTINGS.colors } },
       }
+      const removedSamples =
+        notes.length !== (parsed.notes?.length ?? 0) ||
+        bookmarks.length !== (parsed.bookmarks?.length ?? 0) ||
+        highlights.length !== (parsed.highlights?.length ?? 0) ||
+        studyItems.length !== (parsed.studyItems?.length ?? 0) ||
+        recallLogs.length !== (parsed.recallLogs?.length ?? 0)
+      if (removedSamples) this.persistLocalSnapshot()
     } catch {
       // Corrupt cache ignored gracefully
     }
@@ -202,27 +222,6 @@ class OspreDbClient {
     } catch {
       // Storage quota full ignored safely
     }
-  }
-
-  private async seedNotes(): Promise<void> {
-    const now = new Date().toISOString()
-    for (const seed of SEED_NOTES) {
-      const { frontmatter } = parseFrontmatter(seed.rawMd)
-      const note: NoteRecord = {
-        id: seed.id,
-        title: deriveNoteTitle(seed.rawMd),
-        subject: frontmatter.subject ?? seed.subject,
-        tags: frontmatter.tags,
-        contentHash: await computeContentHash(seed.rawMd),
-        rawMd: seed.rawMd,
-        lastScrollAnchor: '',
-        openCount: 0,
-        updatedAt: now,
-      }
-      this.snapshot.notes.push(note)
-      await this.upsertNoteInSqlite(note).catch(() => {})
-    }
-    this.persistLocalSnapshot()
   }
 
   async listNotes(): Promise<NoteRecord[]> {

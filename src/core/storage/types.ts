@@ -71,9 +71,9 @@ export const DEFAULT_READER_COLORS: ReaderColorTokens = {
   hlRecallShaky: '#d49b4b',
   hlRecallMiss: '#d46a6a',
   mdH2Color: '#dce3ec',
-  mdBlockquoteBorder: '#6ba8c7',
+  mdBlockquoteBorder: '#73b5d4',
   mdCodeBg: '#181b20',
-  mdLinkColor: '#7db8d6',
+  mdLinkColor: '#86c8e8',
 }
 
 export const DEFAULT_READER_SETTINGS: ReaderSettings = {
