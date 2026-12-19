@@ -110,19 +110,95 @@ function ReaderWorkspace() {
       setDoubtCtx(null)
       setRecallCtx(null)
 
-      if (bms.length > 0 && autoResumedRef.current !== noteId) {
+      if (autoResumedRef.current !== noteId) {
         autoResumedRef.current = noteId
-        const latest = [...bms].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
-        window.setTimeout(() => {
-          const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
-          window.scrollTo({ top: latest.approxRatio * docHeight, behavior: 'smooth' })
-        }, 120)
+        let softRatio = NaN
+        let softText = ''
+        if (opened?.lastScrollAnchor) {
+          try {
+            const parsed = JSON.parse(opened.lastScrollAnchor) as { ratio?: number; text?: string }
+            if (typeof parsed.ratio === 'number') softRatio = parsed.ratio
+            if (typeof parsed.text === 'string') softText = parsed.text
+          } catch {
+            softRatio = Number(opened.lastScrollAnchor)
+          }
+        }
+
+        const latestBm = bms.length > 0
+          ? [...bms].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+          : null
+        const targetRatio = Number.isFinite(softRatio) && softRatio > 0.01
+          ? softRatio
+          : latestBm?.approxRatio ?? 0
+        const targetText = softText || latestBm?.anchorTextEstimate || ''
+
+        if (targetRatio > 0.01 || targetText) {
+          window.setTimeout(() => {
+            const article = articleRef.current
+            if (article && targetText.length >= 6) {
+              const snippet = targetText.slice(0, 36).toLowerCase()
+              const blocks = Array.from(article.querySelectorAll('p, h1, h2, h3, h4, li, blockquote'))
+              const match = blocks.find((b) =>
+                (b.textContent ?? '').replace(/\s+/g, ' ').toLowerCase().includes(snippet),
+              )
+              if (match) {
+                match.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                return
+              }
+            }
+            const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+            window.scrollTo({ top: targetRatio * docHeight, behavior: 'smooth' })
+          }, 120)
+        }
       }
     })
     return () => {
       active = false
     }
   }, [noteId])
+
+  // Save soft bookmark (ratio + nearest visible text snippet) on scroll & mobile/desktop exit
+  useEffect(() => {
+    if (!noteId || mode !== 'read') return
+    let timer: number | undefined
+
+    const saveCurrentAnchor = () => {
+      const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+      const ratio = Math.max(0, Math.min(1, window.scrollY / docHeight))
+      let text = ''
+      const article = articleRef.current
+      if (article) {
+        const blocks = Array.from(article.querySelectorAll('p, h1, h2, h3, h4, li, blockquote'))
+        const topLine = 64
+        const visible = blocks.find((b) => b.getBoundingClientRect().bottom > topLine)
+        if (visible) {
+          text = (visible.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
+        }
+      }
+      void dbClient.saveScrollAnchor(noteId, JSON.stringify({ ratio: Number(ratio.toFixed(4)), text }))
+    }
+
+    const onScroll = () => {
+      if (timer !== undefined) window.clearTimeout(timer)
+      timer = window.setTimeout(saveCurrentAnchor, 250)
+    }
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') saveCurrentAnchor()
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('pagehide', saveCurrentAnchor)
+    window.addEventListener('beforeunload', saveCurrentAnchor)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('pagehide', saveCurrentAnchor)
+      window.removeEventListener('beforeunload', saveCurrentAnchor)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [noteId, mode])
 
   // Dismiss SelectionBar reliably when clicking outside the note viewer, pressing Escape, or clearing selection
   useEffect(() => {
@@ -492,7 +568,7 @@ function ReaderWorkspace() {
                 </div>
               )}
 
-              <div className="mx-auto flex w-full max-w-[70ch] items-stretch gap-3 sm:gap-5">
+              <div className="mx-auto flex w-full max-w-[70ch] items-stretch gap-0 sm:gap-5">
                 <BookmarkRibbonRail
                   articleRef={articleRef}
                   bookmarks={bookmarks}

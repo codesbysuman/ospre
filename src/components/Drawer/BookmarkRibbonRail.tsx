@@ -321,11 +321,11 @@ export function BookmarkRibbonRail({
     <div
       ref={railRef}
       aria-label="Note bookmark rail"
-      className="relative w-6 shrink-0 select-none sm:w-7"
+      className="relative w-0 shrink-0 select-none sm:w-7"
     >
-      {/* Subtle vertical guide line running along the note */}
+      {/* Subtle vertical guide line running along the note (hidden on mobile) */}
       <div
-        className="absolute top-0 bottom-0 left-1/2 w-px -translate-x-1/2 bg-border-subtle"
+        className="absolute top-0 bottom-0 left-1/2 hidden w-px -translate-x-1/2 bg-border-subtle sm:block"
         aria-hidden="true"
       />
 
@@ -360,7 +360,7 @@ export function BookmarkRibbonRail({
           <div
             key={bm.id}
             style={{ top: `${topPx}px` }}
-            className="group absolute left-1/2 z-20 -translate-x-1/2"
+            className="group absolute left-1/2 z-20 hidden -translate-x-1/2 sm:block"
           >
             <button
               type="button"
@@ -406,9 +406,9 @@ export function BookmarkRibbonRail({
         )
       })}
 
-      {/* Fresh ribbon stays sticky at the bottom of the visible viewport & never unmounts during drag */}
+      {/* Fresh ribbon floats on mobile (zero layout width) and stays sticky on the rail on sm+ */}
       <div className="pointer-events-none flex h-full flex-col justify-end">
-        <div className="sticky bottom-20 z-20 flex justify-center pb-1 md:bottom-8">
+        <div className="fixed bottom-20 left-3 z-20 flex justify-center pb-1 sm:sticky sm:bottom-8 sm:left-auto">
           <div className="relative">
             <button
               type="button"

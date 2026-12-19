@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from '@tanstack/react-router'
 import { motion } from 'motion/react'
 import { Sparkles, X } from 'lucide-react'
@@ -11,10 +12,19 @@ interface AntiRereadNudgeProps {
 /**
  * Quiet anti-rereading nudge:
  * - Mobile (< lg): inline at top of reading flow
- * - Desktop (>= lg): smooth bottom-left floating notification
+ * - Desktop (>= lg): smooth bottom-right floating notification
+ * - Auto-dismisses after 6 seconds.
  */
 export function AntiRereadNudge({ openCount, recallCount, onDismiss }: AntiRereadNudgeProps) {
-  if (openCount < 3 || recallCount > 0) return null
+  const shouldShow = openCount >= 3 && recallCount === 0
+
+  useEffect(() => {
+    if (!shouldShow) return
+    const timer = window.setTimeout(onDismiss, 6000)
+    return () => window.clearTimeout(timer)
+  }, [shouldShow, onDismiss])
+
+  if (!shouldShow) return null
 
   return (
     <motion.div
