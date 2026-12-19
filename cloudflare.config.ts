@@ -2,7 +2,7 @@ import { defineConfig } from "cf/config";
 
 export default defineConfig({
 	worker: {
-		name: "codesbysuman",
+		name: "ospre",
 		compatibilityDate: "2026-12-16",
 		compatibilityFlags: [
 			"nodejs_compat",

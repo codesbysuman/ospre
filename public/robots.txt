@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /home
+Disallow: /note
+Disallow: /mock-tests
+Disallow: /settings
+
+Sitemap: https://ospre.codesbysuman.workers.dev/sitemap.xml

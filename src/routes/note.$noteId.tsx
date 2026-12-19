@@ -27,6 +27,7 @@ import { BookmarkRibbonRail } from '~/components/Drawer/BookmarkRibbonRail'
 import { FindInNoteBar } from '~/components/Search/FindInNoteBar'
 import { ReadAloudBar } from '~/components/Recall/ReadAloudBar'
 import { DoubtPopover } from '~/components/Recall/DoubtPopover'
+import { PRIVATE_ROBOTS } from '~/core/seo/site'
 
 const ImportModal = lazy(() =>
   import('~/components/AppShell/ImportModal').then((m) => ({ default: m.ImportModal })),
@@ -39,6 +40,17 @@ const InlineRecallCard = lazy(() =>
 )
 
 export const Route = createFileRoute('/note/$noteId')({
+  head: () => ({
+    meta: [
+      { title: 'Note Reader — Ospre' },
+      {
+        name: 'description',
+        content:
+          'Read, highlight, bookmark, and test yourself on your Markdown notes with Ospre.',
+      },
+      { name: 'robots', content: PRIVATE_ROBOTS },
+    ],
+  }),
   component: ReaderWorkspace,
 })
 

@@ -12,12 +12,23 @@ import { dbClient } from '~/core/storage/db-client'
 import { parseFrontmatter } from '~/core/markdown/frontmatter'
 import type { NoteRecord } from '~/core/storage/types'
 import { MobileDock } from '~/components/AppShell/MobileDock'
+import { PRIVATE_ROBOTS, canonicalLink, pageMeta } from '~/core/seo/site'
 
 const ImportModal = lazy(() =>
   import('~/components/AppShell/ImportModal').then((m) => ({ default: m.ImportModal })),
 )
 
 export const Route = createFileRoute('/home')({
+  head: () => ({
+    meta: pageMeta({
+      title: 'Your Library — Ospre',
+      description:
+        'Organize your local Markdown study notes by subject, filter by tag, and jump back into active recall reading.',
+      path: '/home',
+      robots: PRIVATE_ROBOTS,
+    }),
+    links: [canonicalLink('/home')],
+  }),
   component: LibraryHomePage,
 })
 

@@ -3,8 +3,19 @@ import { ArrowLeft, RotateCcw } from 'lucide-react'
 import { useReaderSettings } from '~/components/Reader/useReaderSettings'
 import { MobileDock } from '~/components/AppShell/MobileDock'
 import type { ReaderColorTokens } from '~/core/storage/types'
+import { PRIVATE_ROBOTS, canonicalLink, pageMeta } from '~/core/seo/site'
 
 export const Route = createFileRoute('/settings')({
+  head: () => ({
+    meta: pageMeta({
+      title: 'Reading Preferences — Ospre',
+      description:
+        'Customize Ospre reading colors, text scale, and highlight tokens for your local study workspace.',
+      path: '/settings',
+      robots: PRIVATE_ROBOTS,
+    }),
+    links: [canonicalLink('/settings')],
+  }),
   component: ProfileSettingsPage,
 })
 

@@ -9,10 +9,18 @@ import {
   Search,
   Volume2,
 } from 'lucide-react'
+import {
+  DEFAULT_DESCRIPTION,
+  SITE_NAME,
+  SITE_URL,
+  canonicalLink,
+  pageMeta,
+} from '~/core/seo/site'
 
-export const Route = createFileRoute('/')({
-  component: LandingPage,
-})
+const TITLE = 'Ospre — Study Smarter with the Notes You Already Have'
+
+const DESCRIPTION =
+  'Read, highlight, bookmark, and test yourself on your Markdown notes in one local-first app. Your notes stay private on your device.'
 
 const FEATURES = [
   {
@@ -46,6 +54,103 @@ const FEATURES = [
     description: 'Adjust text size and reading colors, or have your notes read aloud to you.',
   },
 ]
+
+const STEPS = [
+  {
+    title: 'Import your notes',
+    description:
+      'Drop in standard Markdown files or paste text. Frontmatter and headings are parsed into a clean library and outline.',
+  },
+  {
+    title: 'Read with tools that stick',
+    description:
+      'Use highlights, up to seven color-coded bookmarks, focus mode, search, text-to-speech, and built-in doubt checks.',
+  },
+  {
+    title: 'Practice and remember',
+    description:
+      'Turn notes into tests, retry weak spots, and schedule review with spaced repetition—all without changing your source file.',
+  },
+]
+
+const FAQ = [
+  {
+    question: 'Does Ospre upload my notes?',
+    answer:
+      'No. Ospre is local-first: your Markdown files, highlights, bookmarks, and practice history stay in your browser on your device.',
+  },
+  {
+    question: 'What file types can I study?',
+    answer:
+      'Import standard Markdown (.md) files or paste Markdown directly. Optional YAML frontmatter for subject, topic, tags, and source is read automatically.',
+  },
+  {
+    question: 'How does active recall work while reading?',
+    answer:
+      'Select key terms or passages to hide them with Recall, mark whether you were sure, shaky, or guessing, and review missed ideas later from your weak spots.',
+  },
+  {
+    question: 'Can I turn notes into practice tests?',
+    answer:
+      'Yes. Create multiple-choice, short-answer, and flashcard questions manually or from your notes, then practice in Mock Tests outside the reader.',
+  },
+  {
+    question: 'Is Ospre free to use?',
+    answer:
+      'Yes. Ospre runs locally in modern browsers and is free to use, with no account or upload required.',
+  },
+]
+
+const STRUCTURED_DATA = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      url: `${SITE_URL}/`,
+      name: SITE_NAME,
+      description: DEFAULT_DESCRIPTION,
+      inLanguage: 'en',
+    },
+    {
+      '@type': 'SoftwareApplication',
+      '@id': `${SITE_URL}/#software`,
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      applicationCategory: 'EducationalApplication',
+      operatingSystem: 'Any modern web browser',
+      browserRequirements: 'Requires JavaScript and a modern browser with local storage support.',
+      description: DEFAULT_DESCRIPTION,
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      featureList: FEATURES.map((feature) => feature.title),
+      publisher: { '@id': `${SITE_URL}/#website` },
+    },
+    {
+      '@type': 'FAQPage',
+      '@id': `${SITE_URL}/#faq`,
+      mainEntity: FAQ.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: { '@type': 'Answer', text: item.answer },
+      })),
+    },
+  ],
+}
+
+export const Route = createFileRoute('/')({
+  head: () => ({
+    meta: pageMeta({ title: TITLE, description: DESCRIPTION, path: '/' }),
+    links: [canonicalLink('/')],
+    scripts: [
+      {
+        type: 'application/ld+json',
+        children: JSON.stringify(STRUCTURED_DATA).replace(/</g, '\\u003c'),
+      },
+    ],
+  }),
+  component: LandingPage,
+})
 
 function LandingPage() {
   return (
@@ -115,7 +220,61 @@ function LandingPage() {
             ))}
           </div>
         </section>
+
+        <section aria-labelledby="how-it-works-heading" className="mt-16 lg:mt-24">
+          <h2
+            id="how-it-works-heading"
+            className="text-xl font-semibold tracking-tight text-text-primary"
+          >
+            How Ospre works
+          </h2>
+          <p className="mt-1.5 text-sm text-text-secondary">
+            A simple reading and recall loop built around the Markdown notes you already keep.
+          </p>
+
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            {STEPS.map((step) => (
+              <article
+                key={step.title}
+                className="rounded-lg border border-border-subtle bg-surface p-5"
+              >
+                <h3 className="text-sm font-semibold text-text-primary">{step.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-text-secondary">
+                  {step.description}
+                </p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="faq-heading" className="mt-16 lg:mt-24">
+          <h2
+            id="faq-heading"
+            className="text-xl font-semibold tracking-tight text-text-primary"
+          >
+            Questions, answered
+          </h2>
+          <p className="mt-1.5 text-sm text-text-secondary">
+            Everything you need to know before opening your library.
+          </p>
+
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            {FAQ.map((item) => (
+              <article
+                key={item.question}
+                className="rounded-lg border border-border-subtle bg-surface p-5"
+              >
+                <h3 className="text-sm font-semibold text-text-primary">{item.question}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-text-secondary">{item.answer}</p>
+              </article>
+            ))}
+          </div>
+        </section>
       </main>
+
+      <footer className="border-t border-border-subtle px-5 py-8 text-center text-xs text-text-muted sm:px-8">
+        <p>Ospre — your notes stay private on your device.</p>
+      </footer>
     </div>
   )
 }

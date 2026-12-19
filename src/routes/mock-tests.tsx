@@ -23,12 +23,23 @@ import { MobileDock } from '~/components/AppShell/MobileDock'
 import { useOverlayMode } from '~/components/AppShell/useOverlayMode'
 import { BottomSheet } from '~/components/Drawer/BottomSheet'
 import type { CaptureMode } from '~/components/Recall/UnifiedCapture'
+import { PRIVATE_ROBOTS, canonicalLink, pageMeta } from '~/core/seo/site'
 
 const UnifiedCapture = lazy(() =>
   import('~/components/Recall/UnifiedCapture').then((m) => ({ default: m.UnifiedCapture })),
 )
 
 export const Route = createFileRoute('/mock-tests')({
+  head: () => ({
+    meta: pageMeta({
+      title: 'Mock Tests — Ospre',
+      description:
+        'Practice with multiple-choice questions, short answers, and flashcards generated from your notes and weak spots.',
+      path: '/mock-tests',
+      robots: PRIVATE_ROBOTS,
+    }),
+    links: [canonicalLink('/mock-tests')],
+  }),
   component: MockTestsPage,
 })
 
