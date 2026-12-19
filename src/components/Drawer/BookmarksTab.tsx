@@ -127,7 +127,7 @@ export function BookmarksTab({
     }
     return (
       <AlertCircle
-        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--hl-recall-miss)]"
+        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-(--hl-recall-miss)"
         aria-hidden="true"
       />
     )
@@ -152,7 +152,7 @@ export function BookmarksTab({
           onDrop={handleDrop}
           className={`rounded-md border border-dashed px-3 py-2.5 text-center text-[11px] transition-colors ${
             dragOver
-              ? 'border-accent bg-[var(--accent-primary-muted)] text-accent'
+              ? 'border-accent bg-(--accent-primary-muted) text-accent'
               : 'border-accent/70 bg-canvas text-text-primary'
           }`}
         >
@@ -175,7 +175,7 @@ export function BookmarksTab({
               onClick={() => setFilter(id)}
               className={`rounded-full border px-2 py-0.5 text-[10px] font-medium tabular-nums transition-colors ${
                 active
-                  ? 'border-accent/50 bg-[var(--accent-primary-muted)] text-accent'
+                  ? 'border-accent/50 bg-(--accent-primary-muted) text-accent'
                   : 'border-border-subtle bg-canvas text-text-muted hover:text-text-secondary'
               }`}
             >
@@ -220,7 +220,7 @@ export function BookmarksTab({
                   type="button"
                   onClick={() => handleDelete(entry)}
                   aria-label={`Delete ${entry.title}`}
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-text-muted opacity-75 hover:bg-surface-hover hover:text-[var(--hl-recall-miss)] group-hover:opacity-100"
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-text-muted opacity-75 hover:bg-surface-hover hover:text-(--hl-recall-miss) group-hover:opacity-100"
                 >
                   <Trash2 className="h-3 w-3" aria-hidden="true" />
                 </button>

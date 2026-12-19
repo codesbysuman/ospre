@@ -115,7 +115,7 @@ export function TopBar({
             aria-label="Open reader tools"
             className={`inline-flex h-7 items-center gap-1 rounded border px-2 text-xs ${
               toolsOpen || mode === 'edit' || focusMode
-                ? 'border-accent bg-[var(--accent-primary-muted)] text-accent'
+                ? 'border-accent bg-(--accent-primary-muted) text-accent'
                 : 'border-border-subtle bg-surface text-text-secondary hover:text-text-primary'
             }`}
           >
@@ -168,7 +168,7 @@ export function TopBar({
                 }}
                 className={`flex w-full items-center gap-2 rounded-md border px-2.5 py-2 text-left transition-colors ${
                   focusMode
-                    ? 'border-accent/50 bg-[var(--accent-primary-muted)] text-accent'
+                    ? 'border-accent/50 bg-(--accent-primary-muted) text-accent'
                     : 'border-border-subtle bg-canvas/60 text-text-primary hover:bg-surface-hover'
                 }`}
               >
@@ -235,7 +235,7 @@ export function TopBar({
           aria-label="Open Index, Bookmarks and Tools sheet"
           className={`inline-flex h-7 w-7 items-center justify-center rounded border xl:hidden ${
             indexDrawerOpen || bookmarksSheetOpen
-              ? 'border-accent bg-[var(--accent-primary-muted)] text-accent'
+              ? 'border-accent bg-(--accent-primary-muted) text-accent'
               : 'border-border-subtle bg-surface text-text-secondary hover:text-text-primary'
           }`}
         >

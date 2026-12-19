@@ -45,7 +45,7 @@ export function NoteSwitcher({ notes, activeNoteId, onSelectNote }: NoteSwitcher
               }}
               className={`w-full rounded-md border p-2.5 text-left transition-colors ${
                 isActive
-                  ? 'border-accent/50 bg-[var(--accent-primary-muted)]'
+                  ? 'border-accent/50 bg-(--accent-primary-muted)'
                   : 'border-border-subtle bg-canvas/60 hover:border-border-strong hover:bg-surface-hover'
               }`}
             >

@@ -106,8 +106,8 @@ export function UnifiedCapture({
             onClick={handleToggleSpeech}
             className={`inline-flex shrink-0 items-center gap-1 rounded px-2.5 py-1 text-xs font-medium ${
               listening
-                ? 'bg-[var(--hl-recall-miss)] text-[#111317]'
-                : 'bg-accent text-[#0b1116] hover:bg-[var(--accent-primary-hover)]'
+                ? 'bg-(--hl-recall-miss) text-[#111317]'
+                : 'bg-accent text-[#0b1116] hover:bg-(--accent-primary-hover)'
             } disabled:opacity-45`}
           >
             {listening ? <MicOff className="h-3 w-3" aria-hidden="true" /> : <Mic className="h-3 w-3" aria-hidden="true" />}
@@ -158,7 +158,7 @@ export function UnifiedCapture({
       </div>
 
       {notice && (
-        <p role="status" aria-live="polite" className="flex items-start gap-1.5 text-[11px] text-[var(--hl-recall-shaky)]">
+        <p role="status" aria-live="polite" className="flex items-start gap-1.5 text-[11px] text-(--hl-recall-shaky)">
           <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
           <span>{notice}</span>
         </p>

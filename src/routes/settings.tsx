@@ -72,7 +72,7 @@ function SettingsPage() {
               step={0.05}
               value={settings.fontScale}
               onChange={(e) => setFontScale(Number(e.target.value))}
-              className="mt-3 w-full accent-[var(--accent-primary)]"
+              className="mt-3 w-full accent-(--accent-primary)"
             />
           </div>
 

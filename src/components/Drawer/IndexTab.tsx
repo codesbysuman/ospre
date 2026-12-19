@@ -28,7 +28,7 @@ function OutlineNode({
       <div
         className={`flex items-center gap-1 rounded px-1.5 py-1 text-xs transition-colors ${
           isActive
-            ? 'bg-[var(--accent-primary-muted)] font-medium text-accent'
+            ? 'bg-(--accent-primary-muted) font-medium text-accent'
             : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
         }`}
         style={{ paddingLeft: `${depth * 0.75 + 0.375}rem` }}

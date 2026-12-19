@@ -115,7 +115,7 @@ export function InlineRecallCard({ context, onLogged, onClose }: InlineRecallCar
               disabled={hintLevel >= 3}
               className="inline-flex items-center gap-1 rounded border border-border-subtle px-2 py-1 text-[11px] font-medium text-text-secondary hover:border-border-strong hover:text-text-primary disabled:opacity-45"
             >
-              <Lightbulb className="h-3 w-3 text-[var(--hl-recall-shaky)]" aria-hidden="true" />
+              <Lightbulb className="h-3 w-3 text-(--hl-recall-shaky)" aria-hidden="true" />
               {hintLevel === 0 ? 'Show Hint' : `Hint ${hintLevel}/3`}
             </button>
             {hintLevel > 0 && (
@@ -151,10 +151,10 @@ export function InlineRecallCard({ context, onLogged, onClose }: InlineRecallCar
                     className={`rounded border px-2 py-1 text-xs font-medium capitalize transition-colors ${
                       active
                         ? level === 'sure'
-                          ? 'border-[var(--hl-recall-sure)] bg-[var(--hl-recall-sure)]/20 text-text-primary'
+                          ? 'border-(--hl-recall-sure) bg-(--hl-recall-sure)/20 text-text-primary'
                           : level === 'shaky'
-                            ? 'border-[var(--hl-recall-shaky)] bg-[var(--hl-recall-shaky)]/20 text-text-primary'
-                            : 'border-[var(--hl-recall-miss)] bg-[var(--hl-recall-miss)]/20 text-text-primary'
+                            ? 'border-(--hl-recall-shaky) bg-(--hl-recall-shaky)/20 text-text-primary'
+                            : 'border-(--hl-recall-miss) bg-(--hl-recall-miss)/20 text-text-primary'
                         : 'border-border-subtle bg-canvas text-text-muted hover:text-text-secondary'
                     }`}
                   >
@@ -168,7 +168,7 @@ export function InlineRecallCard({ context, onLogged, onClose }: InlineRecallCar
           <button
             type="button"
             onClick={handleReveal}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded bg-accent px-3 py-1.5 text-xs font-semibold text-[#0b1116] hover:bg-[var(--accent-primary-hover)]"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded bg-accent px-3 py-1.5 text-xs font-semibold text-[#0b1116] hover:bg-(--accent-primary-hover)"
           >
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
             Reveal & Grade
@@ -198,7 +198,7 @@ export function InlineRecallCard({ context, onLogged, onClose }: InlineRecallCar
           <p className="leading-relaxed text-text-secondary">{result.feedback}</p>
 
           {result.missing.length > 0 && (
-            <div className="text-[11px] text-[var(--hl-recall-miss)]">
+            <div className="text-[11px] text-(--hl-recall-miss)">
               Missing: {result.missing.join(', ')}
             </div>
           )}

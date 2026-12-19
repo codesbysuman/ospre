@@ -26,7 +26,7 @@ export function MobileDock() {
             to={to}
             className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
               active
-                ? 'bg-[var(--accent-primary-muted)] text-accent'
+                ? 'bg-(--accent-primary-muted) text-accent'
                 : 'text-text-secondary hover:text-text-primary'
             }`}
           >

@@ -307,7 +307,7 @@ export function BookmarkRibbonRail({
                 type="button"
                 onClick={() => onDeleteBookmark(bm.id)}
                 aria-label={`Remove bookmark ${bm.colorSlot}`}
-                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-text-muted hover:bg-surface-hover hover:text-[var(--hl-recall-miss)]"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-text-muted hover:bg-surface-hover hover:text-(--hl-recall-miss)"
               >
                 <Trash2 className="h-3 w-3" aria-hidden="true" />
               </button>
@@ -398,7 +398,7 @@ export function BookmarkRibbonRail({
                 onDeleteBookmark(bm.id)
               }}
               aria-label={`Remove bookmark ${bm.colorSlot}`}
-              className="absolute -top-2 -right-2 hidden h-4 w-4 items-center justify-center rounded-full border border-border-strong bg-surface text-text-muted hover:text-[var(--hl-recall-miss)] group-hover:flex"
+              className="absolute -top-2 -right-2 hidden h-4 w-4 items-center justify-center rounded-full border border-border-strong bg-surface text-text-muted hover:text-(--hl-recall-miss) group-hover:flex"
             >
               <X className="h-2.5 w-2.5" aria-hidden="true" />
             </button>

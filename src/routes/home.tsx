@@ -128,7 +128,7 @@ function LibraryHomePage() {
           <button
             type="button"
             onClick={() => setImportOpen(true)}
-            className="inline-flex h-7 items-center gap-1.5 rounded bg-accent px-2.5 text-xs font-semibold text-[#0b1116] hover:bg-[var(--accent-primary-hover)]"
+            className="inline-flex h-7 items-center gap-1.5 rounded bg-accent px-2.5 text-xs font-semibold text-[#0b1116] hover:bg-(--accent-primary-hover)"
           >
             <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
             Import .md
@@ -176,7 +176,7 @@ function LibraryHomePage() {
                 onClick={() => setActiveSubject(subject)}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
-                    ? 'bg-[var(--accent-primary-muted)] text-accent'
+                    ? 'bg-(--accent-primary-muted) text-accent'
                     : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
                 }`}
               >
@@ -253,7 +253,7 @@ function LibraryHomePage() {
                           </span>
                         </div>
                         {note.weakCount > 0 ? (
-                          <span className="text-[var(--hl-recall-miss)]">
+                          <span className="text-(--hl-recall-miss)">
                             {note.weakCount} weak
                           </span>
                         ) : (

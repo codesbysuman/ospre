@@ -35,7 +35,7 @@ function LandingPage() {
           </Link>
           <Link
             to="/home"
-            className="rounded bg-accent px-3 py-1.5 font-semibold text-[#0b1116] hover:bg-[var(--accent-primary-hover)]"
+            className="rounded bg-accent px-3 py-1.5 font-semibold text-[#0b1116] hover:bg-(--accent-primary-hover)"
           >
             Open Notes
           </Link>
@@ -61,7 +61,7 @@ function LandingPage() {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 to="/home"
-                className="inline-flex items-center gap-2 rounded-md bg-accent px-5 py-2.5 text-sm font-semibold text-[#0b1116] hover:bg-[var(--accent-primary-hover)]"
+                className="inline-flex items-center gap-2 rounded-md bg-accent px-5 py-2.5 text-sm font-semibold text-[#0b1116] hover:bg-(--accent-primary-hover)"
               >
                 <Library className="h-4 w-4" aria-hidden="true" />
                 Open Library
@@ -93,7 +93,7 @@ function LandingPage() {
               <p className="font-prose text-lg leading-[1.7] text-text-primary">
                 Protons flow back into the matrix down their concentration gradient exclusively through{' '}
                 {revealed ? (
-                  <mark className="rounded bg-[var(--hl-recall-sure)]/25 px-1 text-text-primary">
+                  <mark className="rounded bg-(--hl-recall-sure)/25 px-1 text-text-primary">
                     ATP synthase
                   </mark>
                 ) : (
@@ -120,7 +120,7 @@ function LandingPage() {
                       onClick={() => setConfidence(level)}
                       className={`rounded border px-2 py-1 text-[11px] font-medium capitalize ${
                         confidence === level
-                          ? 'border-accent bg-[var(--accent-primary-muted)] text-accent'
+                          ? 'border-accent bg-(--accent-primary-muted) text-accent'
                           : 'border-border-subtle bg-canvas text-text-secondary hover:text-text-primary'
                       }`}
                     >

@@ -41,7 +41,7 @@ export function EditModeEditor({ initialValue, onSave, onCancel }: EditModeEdito
         <div className="text-xs text-text-secondary">
           <span className="font-medium text-text-primary">Edit Mode</span> — explicit source edits only.{' '}
           {isDirty ? (
-            <span className="text-[var(--hl-recall-shaky)]">Unsaved changes</span>
+            <span className="text-(--hl-recall-shaky)">Unsaved changes</span>
           ) : (
             <span>No changes yet</span>
           )}
@@ -59,7 +59,7 @@ export function EditModeEditor({ initialValue, onSave, onCancel }: EditModeEdito
             type="button"
             onClick={handleSave}
             disabled={saving || !isDirty}
-            className="inline-flex items-center gap-1 rounded bg-accent px-3 py-1 text-xs font-semibold text-[#0b1116] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded bg-accent px-3 py-1 text-xs font-semibold text-[#0b1116] hover:bg-(--accent-primary-hover) disabled:opacity-50"
           >
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
             {saving ? 'Saving…' : 'Save Source'}

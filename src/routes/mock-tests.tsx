@@ -168,7 +168,7 @@ function MockTestsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs text-text-secondary">
                 {current.isWeakSpot && (
-                  <span className="rounded bg-[var(--hl-recall-miss)]/20 px-2 py-0.5 text-[11px] font-medium text-[var(--hl-recall-miss)]">
+                  <span className="rounded bg-(--hl-recall-miss)/20 px-2 py-0.5 text-[11px] font-medium text-(--hl-recall-miss)">
                     Weak Spot
                   </span>
                 )}
@@ -209,7 +209,7 @@ function MockTestsPage() {
                       onClick={() => setConfidence(level)}
                       className={`rounded border px-2 py-1.5 text-xs font-medium capitalize ${
                         confidence === level
-                          ? 'border-accent bg-[var(--accent-primary-muted)] text-accent'
+                          ? 'border-accent bg-(--accent-primary-muted) text-accent'
                           : 'border-border-subtle bg-canvas text-text-secondary hover:text-text-primary'
                       }`}
                     >
@@ -221,7 +221,7 @@ function MockTestsPage() {
                 <button
                   type="button"
                   onClick={handleGrade}
-                  className="w-full rounded bg-accent py-2 text-xs font-semibold text-[#0b1116] hover:bg-[var(--accent-primary-hover)]"
+                  className="w-full rounded bg-accent py-2 text-xs font-semibold text-[#0b1116] hover:bg-(--accent-primary-hover)"
                 >
                   Check Answer
                 </button>

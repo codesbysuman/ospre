@@ -86,7 +86,7 @@ export function DoubtPopover({
 
       <div className="space-y-3 text-xs leading-relaxed">
         {analysis.frontmatterMatch && (
-          <div className="rounded border border-accent/45 bg-[var(--accent-primary-muted)] p-3">
+          <div className="rounded border border-accent/45 bg-(--accent-primary-muted) p-3">
             <div className="mb-1 flex items-center justify-between gap-2">
               <span className="font-semibold text-accent">
                 Note Doubt · {analysis.frontmatterMatch.term}
@@ -197,7 +197,7 @@ export function DoubtPopover({
         </form>
 
         {whyOpen && (
-          <div className="rounded border border-accent/40 bg-[var(--accent-primary-muted)] p-2.5">
+          <div className="rounded border border-accent/40 bg-(--accent-primary-muted) p-2.5">
             <span className="flex items-center gap-1 font-medium text-accent">
               <Sparkles className="h-3 w-3" aria-hidden="true" />
               Tailored Check
@@ -219,7 +219,7 @@ export function DoubtPopover({
             type="button"
             disabled={saved}
             onClick={handleSave}
-            className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-xs font-semibold text-[#0b1116] hover:bg-[var(--accent-primary-hover)] disabled:opacity-65"
+            className="inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-xs font-semibold text-[#0b1116] hover:bg-(--accent-primary-hover) disabled:opacity-65"
           >
             <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
             {saved ? 'Saved' : 'Save Doubt'}

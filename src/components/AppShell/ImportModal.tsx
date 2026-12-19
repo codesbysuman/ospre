@@ -96,7 +96,7 @@ export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
       </div>
 
       {error && (
-        <p role="alert" className="text-xs text-[var(--hl-recall-miss)]">
+        <p role="alert" className="text-xs text-(--hl-recall-miss)">
           {error}
         </p>
       )}
@@ -112,7 +112,7 @@ export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
         <button
           type="submit"
           disabled={saving}
-          className="rounded bg-accent px-3.5 py-1.5 text-xs font-semibold text-[#0b1116] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+          className="rounded bg-accent px-3.5 py-1.5 text-xs font-semibold text-[#0b1116] hover:bg-(--accent-primary-hover) disabled:opacity-60"
         >
           {saving ? 'Importing…' : 'Import Note'}
         </button>
