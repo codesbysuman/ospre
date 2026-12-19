@@ -277,6 +277,29 @@ select {
   margin: 2rem 0;
 }
 
+.ospre-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 1.25rem 0;
+  border: 1px solid var(--border-subtle);
+}
+
+.ospre-prose .ospre-mermaid {
+  margin: 1.25rem 0;
+  padding: 1rem;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.ospre-prose .ospre-mermaid svg {
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
 .ospre-prose mark.ospre-search-hit {
   background: var(--hl-search-match);
   color: var(--text-primary);

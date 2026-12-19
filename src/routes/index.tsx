@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { BookOpen, Bookmark, Brain, Eye, FileCode2, HelpCircle, Library } from 'lucide-react'
+import { BookOpen, Eye, Library } from 'lucide-react'
 
 export const Route = createFileRoute('/')({
   component: LandingPage,
@@ -23,15 +23,15 @@ function LandingPage() {
           <span>Ospre</span>
         </Link>
 
-        <nav aria-label="Primary navigation" className="flex items-center gap-4 text-xs font-medium">
+        <nav aria-label="Primary navigation" className="flex items-center gap-5 text-xs font-medium">
           <Link to="/home" className="text-text-secondary hover:text-text-primary">
-            Library
+            Home
           </Link>
           <Link to="/mock-tests" className="text-text-secondary hover:text-text-primary">
-            Mock Tests
+            Tests
           </Link>
           <Link to="/settings" className="hidden text-text-secondary hover:text-text-primary sm:inline">
-            Style
+            Profile
           </Link>
           <Link
             to="/home"
@@ -42,7 +42,7 @@ function LandingPage() {
         </nav>
       </header>
 
-      <main id="main-content" className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-22">
+      <main id="main-content" className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           <motion.section
             initial={{ opacity: 0, y: 12 }}
@@ -51,11 +51,11 @@ function LandingPage() {
             className="lg:col-span-6"
           >
             <h1 className="font-prose text-4xl font-medium leading-[1.12] tracking-tight text-text-primary sm:text-5xl">
-              Read your plain Markdown notes. Recall what matters on the spot.
+              Active recall directly inside your Markdown notes.
             </h1>
 
-            <p className="mt-5 max-w-[50ch] text-base leading-relaxed text-text-secondary">
-              Ospre keeps every <code className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-xs text-text-primary">.md</code> file untouched while layering active recall, smart in-note doubt lookup, persistent highlights, and 7-color checkpoints right beside your prose.
+            <p className="mt-5 max-w-[46ch] text-base leading-relaxed text-text-secondary">
+              Local-first, zero-clutter study reader. Highlight, resolve doubts, test yourself, and place tactile bookmarks without altering a single byte of your <code className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-xs text-text-primary">.md</code> files.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -72,7 +72,7 @@ function LandingPage() {
                 className="inline-flex items-center gap-2 rounded-md border border-border-strong bg-surface px-5 py-2.5 text-sm font-medium text-text-primary hover:bg-surface-hover"
               >
                 <BookOpen className="h-4 w-4 text-accent" aria-hidden="true" />
-                Open Sample Note
+                Sample Note
               </Link>
             </div>
           </motion.section>
@@ -135,46 +135,12 @@ function LandingPage() {
                   className="inline-flex items-center gap-1.5 rounded border border-border-strong bg-canvas px-3 py-1 text-xs font-medium text-text-primary hover:border-accent"
                 >
                   <Eye className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                  {revealed ? 'Mask Again' : 'Reveal Answer'}
+                  {revealed ? 'Mask' : 'Reveal'}
                 </button>
               </div>
             </div>
           </motion.section>
         </div>
-
-        <section
-          aria-label="Core capabilities"
-          className="mt-20 grid gap-8 border-t border-border-subtle pt-12 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          <div>
-            <FileCode2 className="h-4 w-4 text-accent" aria-hidden="true" />
-            <h2 className="mt-3 text-sm font-semibold text-text-primary">Untouched Markdown</h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-text-secondary">
-              Reading, highlighting, doubting, and recalling never mutate your source file. Edit only when you toggle Edit Mode.
-            </p>
-          </div>
-          <div>
-            <HelpCircle className="h-4 w-4 text-accent" aria-hidden="true" />
-            <h2 className="mt-3 text-sm font-semibold text-text-primary">In-Note Doubt Lookup</h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-text-secondary">
-              Searches definitions, contrasts, and bold concepts inside the note itself—hiding answers until you are ready to reveal.
-            </p>
-          </div>
-          <div>
-            <Brain className="h-4 w-4 text-accent" aria-hidden="true" />
-            <h2 className="mt-3 text-sm font-semibold text-text-primary">Active Recall + FSRS</h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-text-secondary">
-              Write, Speak, or Scan (local OCR). Pair attempts with confidence checks to flag high-confidence misses early.
-            </p>
-          </div>
-          <div>
-            <Bookmark className="h-4 w-4 text-accent" aria-hidden="true" />
-            <h2 className="mt-3 text-sm font-semibold text-text-primary">Drag-to-Drawer Checkpoints</h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-text-secondary">
-              Drag text straight into your bookmarks panel for quick 7-color checkpoints anchored smoothly as text reflows.
-            </p>
-          </div>
-        </section>
       </main>
     </div>
   )

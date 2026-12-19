@@ -196,6 +196,34 @@ export function MarkdownView({
     const searchMarks = wrapTextMatches(el, activeSearchQuery, 'mark', 'ospre-search-hit')
     marksRef.current = searchMarks
     onMatchCountChange(searchMarks.length)
+
+    // 4. Lazy-load Mermaid only when diagrams exist in the note
+    const mermaidNodes = Array.from(el.querySelectorAll('.ospre-mermaid')) as HTMLElement[]
+    if (mermaidNodes.length > 0) {
+      let cancelled = false
+      import('mermaid').then(async ({ default: mermaid }) => {
+        if (cancelled) return
+        mermaid.initialize({
+          startOnLoad: false,
+          theme: 'dark',
+          securityLevel: 'strict',
+        })
+        for (let i = 0; i < mermaidNodes.length; i++) {
+          const node = mermaidNodes[i]
+          const code = node.dataset.mermaid
+          if (!code) continue
+          try {
+            const { svg } = await mermaid.render(`ospre-mmd-${Date.now()}-${i}`, code)
+            if (!cancelled) node.innerHTML = svg
+          } catch {
+            // Keep raw code fallback if diagram syntax is invalid
+          }
+        }
+      })
+      return () => {
+        cancelled = true
+      }
+    }
   }, [html, activeSearchQuery, highlights, frontmatterDoubts, articleRef, onMatchCountChange])
 
   // Move active search highlight & scroll into view
@@ -227,7 +255,39 @@ export function MarkdownView({
 
   const handleClick = (e: React.MouseEvent<HTMLElement>) => {
     if ((window.getSelection()?.toString().trim() ?? '').length > 0) return
-    const btn = (e.target as HTMLElement).closest('button.ospre-doubt-term') as HTMLElement | null
+
+    const target = e.target as HTMLElement
+
+    // Interactive MCQ option click
+    const mcqOpt = target.closest('button[data-mcq-opt]') as HTMLElement | null
+    if (mcqOpt) {
+      const widget = mcqOpt.closest('.ospre-study-widget')
+      if (!widget) return
+      const chosen = mcqOpt.dataset.mcqOpt
+      const answer = mcqOpt.dataset.answer
+      widget.querySelectorAll('button[data-mcq-opt]').forEach((b) => {
+        const el = b as HTMLElement
+        const key = el.dataset.mcqOpt
+        el.style.borderColor =
+          key === answer
+            ? 'var(--hl-recall-sure)'
+            : key === chosen
+              ? 'var(--hl-recall-miss)'
+              : 'var(--border-subtle)'
+      })
+      widget.querySelector('.ospre-mcq-exp')?.classList.remove('hidden')
+      return
+    }
+
+    // Interactive Flashcard / Q&A toggle
+    const fcBtn = target.closest('button[data-fc-toggle], button[data-qna-toggle]') as HTMLElement | null
+    if (fcBtn) {
+      const widget = fcBtn.closest('.ospre-study-widget')
+      widget?.querySelector('.ospre-fc-back, .ospre-qna-ans')?.classList.toggle('hidden')
+      return
+    }
+
+    const btn = target.closest('button.ospre-doubt-term') as HTMLElement | null
     if (!btn) return
     const term = btn.dataset.doubtTerm
     if (!term) return

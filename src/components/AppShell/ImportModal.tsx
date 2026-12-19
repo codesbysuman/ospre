@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { FileUp, X } from 'lucide-react'
+import { Check, Copy, FileUp, X } from 'lucide-react'
 import { BottomSheet } from '~/components/Drawer/BottomSheet'
+import { NOTE_AI_PROMPT } from '~/core/prompts/ai-prompts'
 
 interface ImportModalProps {
   open: boolean
@@ -13,6 +14,7 @@ export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
   const [markdown, setMarkdown] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [copiedPrompt, setCopiedPrompt] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -58,9 +60,22 @@ export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
   const formContent = (
     <form onSubmit={handleSubmit} className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-dashed border-border-strong bg-canvas/60 px-3 py-2.5">
-        <span className="text-xs text-text-secondary">
-          Stored verbatim in read-only mode.
-        </span>
+        <button
+          type="button"
+          onClick={() => {
+            void navigator.clipboard.writeText(NOTE_AI_PROMPT)
+            setCopiedPrompt(true)
+            window.setTimeout(() => setCopiedPrompt(false), 2000)
+          }}
+          className="inline-flex items-center gap-1.5 rounded border border-border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-text-secondary hover:border-accent hover:text-text-primary"
+        >
+          {copiedPrompt ? (
+            <Check className="h-3.5 w-3.5 text-(--hl-recall-sure)" aria-hidden="true" />
+          ) : (
+            <Copy className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+          )}
+          {copiedPrompt ? 'Prompt Copied' : 'Copy AI Note Prompt'}
+        </button>
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
