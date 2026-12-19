@@ -26,6 +26,16 @@ interface BookmarkRibbonRailProps {
   onJumpToBookmark: (bm: BookmarkRecord, targetEl?: HTMLElement | null) => void
 }
 
+const DRAG_THRESHOLD_PX = 10
+const MOBILE_DROP_PREVIEW_MS = 700
+
+interface DroppedPreview {
+  key: number
+  colorSlot: BookmarkSlot
+  top: number
+  text: string
+}
+
 function findBlockByAnchor(
   article: HTMLElement,
   anchorText: string,
@@ -150,6 +160,8 @@ export function BookmarkRibbonRail({
   const [previewLine, setPreviewLine] = useState<string>('')
   const [listOpen, setListOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
+  const [droppedPreview, setDroppedPreview] = useState<DroppedPreview | null>(null)
+  const dropPreviewTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 639px)')
@@ -158,6 +170,38 @@ export function BookmarkRibbonRail({
     mq.addEventListener('change', sync)
     return () => mq.removeEventListener('change', sync)
   }, [])
+
+  useEffect(
+    () => () => {
+      if (dropPreviewTimerRef.current !== null) {
+        window.clearTimeout(dropPreviewTimerRef.current)
+      }
+    },
+    [],
+  )
+
+  const clearDroppedPreview = useCallback(() => {
+    if (dropPreviewTimerRef.current !== null) {
+      window.clearTimeout(dropPreviewTimerRef.current)
+      dropPreviewTimerRef.current = null
+    }
+    setDroppedPreview(null)
+  }, [])
+
+  const showDroppedPreview = useCallback(
+    (colorSlot: BookmarkSlot, top: number, text: string) => {
+      if (!isMobile) return
+      if (dropPreviewTimerRef.current !== null) {
+        window.clearTimeout(dropPreviewTimerRef.current)
+      }
+      setDroppedPreview({ key: Date.now(), colorSlot, top, text })
+      dropPreviewTimerRef.current = window.setTimeout(() => {
+        setDroppedPreview(null)
+        dropPreviewTimerRef.current = null
+      }, MOBILE_DROP_PREVIEW_MS)
+    },
+    [isMobile],
+  )
 
   useEffect(() => {
     if (!listOpen || isMobile) return
@@ -209,6 +253,7 @@ export function BookmarkRibbonRail({
     e.currentTarget.setPointerCapture(e.pointerId)
     dragStartYRef.current = e.clientY
     didDragRef.current = false
+    clearDroppedPreview()
     setDraggingId(id)
 
     const railRect = railRef.current?.getBoundingClientRect()
@@ -219,7 +264,7 @@ export function BookmarkRibbonRail({
 
   const moveDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!draggingId) return
-    if (Math.abs(e.clientY - dragStartYRef.current) > 4) {
+    if (Math.abs(e.clientY - dragStartYRef.current) > DRAG_THRESHOLD_PX) {
       didDragRef.current = true
     }
 
@@ -232,6 +277,16 @@ export function BookmarkRibbonRail({
 
     const hit = findNearestBlockAtY(article, e.clientY)
     setPreviewLine(hit?.text ?? '')
+  }
+
+  const cancelDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!draggingId) return
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
+    didDragRef.current = false
+    setDraggingId(null)
+    setPreviewLine('')
   }
 
   const endDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -251,6 +306,14 @@ export function BookmarkRibbonRail({
     if (!article) return
     const hit = findNearestBlockAtY(article, e.clientY)
     if (!hit) return
+
+    const railRect = railRef.current?.getBoundingClientRect()
+    const hitRect = hit.el.getBoundingClientRect()
+    const previewTop = railRect
+      ? Math.max(0, Math.min(railRect.height - 20, hitRect.top - railRect.top + 4))
+      : dragTop
+    const activeBookmark = active === 'new' ? null : bookmarks.find((bm) => bm.id === active)
+    showDroppedPreview(activeBookmark?.colorSlot ?? nextSlot, previewTop, hit.text)
 
     if (active === 'new') {
       onPlaceBookmark({
@@ -350,6 +413,31 @@ export function BookmarkRibbonRail({
         </div>
       )}
 
+      {/* Temporary mobile confirmation at the drop location */}
+      <AnimatePresence>
+        {isMobile && droppedPreview && (
+          <motion.div
+            key={droppedPreview.key}
+            initial={{ opacity: 0, scale: 0.9, y: 4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            style={{ top: `${droppedPreview.top}px` }}
+            className="pointer-events-none absolute left-0 z-40 flex -translate-y-1/2 items-center gap-1.5 rounded-full border border-border-strong bg-elevated px-1.5 py-1 shadow-xl"
+            aria-live="polite"
+          >
+            <RibbonTab
+              color={getBookmarkColor(droppedPreview.colorSlot).hex}
+              slot={droppedPreview.colorSlot}
+              active
+            />
+            <span className="whitespace-nowrap pr-1 text-[10px] font-medium text-text-primary">
+              Dropped here
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Placed bookmarks bound to live text block positions */}
       {bookmarks.map((bm) => {
         const isDragging = draggingId === bm.id
@@ -367,7 +455,7 @@ export function BookmarkRibbonRail({
               onPointerDown={(e) => startDrag(bm.id, e)}
               onPointerMove={moveDrag}
               onPointerUp={endDrag}
-              onPointerCancel={endDrag}
+              onPointerCancel={cancelDrag}
               onClick={() => {
                 if (didDragRef.current) {
                   didDragRef.current = false
@@ -415,7 +503,7 @@ export function BookmarkRibbonRail({
               onPointerDown={(e) => startDrag('new', e)}
               onPointerMove={moveDrag}
               onPointerUp={endDrag}
-              onPointerCancel={endDrag}
+              onPointerCancel={cancelDrag}
               onClick={() => {
                 if (didDragRef.current) {
                   didDragRef.current = false
@@ -425,15 +513,16 @@ export function BookmarkRibbonRail({
               }}
               aria-haspopup="dialog"
               aria-expanded={listOpen}
-              title="Click to view bookmarks · Drag onto any line to place"
+              title={'Click to view bookmarks \u00b7 Drag onto any line to place'}
               aria-label="Open bookmarks or drag new bookmark ribbon onto a line"
-              className={`pointer-events-auto touch-none transition-opacity ${
+              className={`pointer-events-auto -m-2 flex touch-none select-none items-center gap-1.5 rounded-full border border-border-subtle bg-surface/90 py-1 pr-2.5 pl-1.5 shadow-lg transition-opacity sm:m-0 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none ${
                 draggingId === 'new'
                   ? 'cursor-grabbing opacity-35'
                   : 'cursor-grab opacity-90 hover:opacity-100'
               }`}
             >
               <RibbonTab color={nextColor} />
+              <span className="text-[10px] font-medium text-text-secondary sm:hidden">Drag</span>
             </button>
 
             {/* Desktop compact popover anchored beside origin ribbon */}
