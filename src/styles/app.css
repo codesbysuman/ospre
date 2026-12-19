@@ -130,6 +130,10 @@ select {
   color: var(--text-primary);
   max-width: 65ch;
   overflow-wrap: break-word;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .ospre-prose h1,

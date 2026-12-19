@@ -254,9 +254,14 @@ export function MarkdownView({
   }, [focusMode, articleRef])
 
   const handleClick = (e: React.MouseEvent<HTMLElement>) => {
-    if ((window.getSelection()?.toString().trim() ?? '').length > 0) return
-
     const target = e.target as HTMLElement
+
+    // Keep Chrome mobile's Touch-to-Search from hijacking plain-text taps.
+    if (!target.closest('a, button, input, textarea, select, [contenteditable="true"]')) {
+      e.preventDefault()
+    }
+
+    if ((window.getSelection()?.toString().trim() ?? '').length > 0) return
 
     // Interactive MCQ option click
     const mcqOpt = target.closest('button[data-mcq-opt]') as HTMLElement | null
@@ -305,10 +310,18 @@ export function MarkdownView({
     onDragStartText(selected)
   }
 
+  const handleContextMenu = (e: React.MouseEvent<HTMLElement>) => {
+    if (!window.matchMedia('(pointer: coarse)').matches) return
+    e.preventDefault()
+    onPointerUp()
+  }
+
   return (
     <article
       ref={articleRef}
+      tabIndex={-1}
       onClick={handleClick}
+      onContextMenu={handleContextMenu}
       onPointerUp={onPointerUp}
       onKeyUp={onPointerUp}
       onDragStart={handleDragStart}

@@ -338,7 +338,7 @@ function ReaderWorkspace() {
     setMode('read')
   }
 
-  const handlePointerUp = () => {
+  const handlePointerUp = useCallback(() => {
     const sel = window.getSelection()
     const rawText = sel?.toString() ?? ''
     if (!sel || sel.rangeCount === 0 || !rawText.trim()) {
@@ -384,7 +384,27 @@ function ReaderWorkspace() {
       left: rect.left,
       width: rect.width,
     })
-  }
+  }, [rendered, activeHeadingId])
+
+  // Mobile browsers can suppress pointerup after long-press selection, so track selection changes too.
+  useEffect(() => {
+    let frame = 0
+    const onSelectionChange = () => {
+      window.cancelAnimationFrame(frame)
+      frame = window.requestAnimationFrame(() => {
+        const sel = window.getSelection()
+        if (!sel || sel.rangeCount === 0 || !sel.toString().trim()) return
+        const range = sel.getRangeAt(0)
+        if (!articleRef.current?.contains(range.commonAncestorContainer)) return
+        handlePointerUp()
+      })
+    }
+    document.addEventListener('selectionchange', onSelectionChange)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      document.removeEventListener('selectionchange', onSelectionChange)
+    }
+  }, [handlePointerUp])
 
   const handleClickDoubtTerm = (doubt: FrontmatterDoubt, enclosingSentence: string) => {
     const currentHeading =
