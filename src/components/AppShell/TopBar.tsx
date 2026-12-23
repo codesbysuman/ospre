@@ -84,9 +84,6 @@ export function TopBar({
         <Link to="/home" className="hover:text-text-primary">
           Home
         </Link>
-        <Link to="/mock-tests" className="hover:text-text-primary">
-          Tests
-        </Link>
         <Link to="/settings" className="hover:text-text-primary">
           Profile
         </Link>
@@ -207,13 +204,6 @@ export function TopBar({
                   className="text-xs font-medium text-text-secondary hover:text-text-primary"
                 >
                   Home
-                </Link>
-                <Link
-                  to="/mock-tests"
-                  onClick={() => setToolsOpen(false)}
-                  className="text-xs font-medium text-text-secondary hover:text-text-primary"
-                >
-                  Tests
                 </Link>
                 <Link
                   to="/settings"

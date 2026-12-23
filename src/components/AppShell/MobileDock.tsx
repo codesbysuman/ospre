@@ -1,9 +1,8 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { ClipboardCheck, Home, User } from 'lucide-react'
+import { Home, User } from 'lucide-react'
 
 const ITEMS = [
   { to: '/home', label: 'Home', Icon: Home },
-  { to: '/mock-tests', label: 'Tests', Icon: ClipboardCheck },
   { to: '/settings', label: 'Profile', Icon: User },
 ] as const
 

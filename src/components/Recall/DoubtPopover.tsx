@@ -1,35 +1,27 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { motion } from 'motion/react'
-import { ArrowUpRight, BookmarkPlus, Check, HelpCircle, X } from 'lucide-react'
+import { ArrowUpRight, HelpCircle, X } from 'lucide-react'
 import type { ResolvedContext } from '~/core/context-resolver/resolver'
 import {
   analyzeDoubtInNote,
   type DoubtAnswerMatch,
-  type DoubtSimilarityFn,
 } from '~/core/doubt/doubt-engine'
 
 interface DoubtPopoverProps {
   context: ResolvedContext
   rawMd: string
   noteTitle: string
-  onSaveDoubt: (summary: string) => void
   onJumpToHeading: (headingId: string) => void
   onClose: () => void
-  /** Optional semantic/embedding similarity hook reserved for V2. */
-  similarityFn?: DoubtSimilarityFn
 }
 
 export function DoubtPopover({
   context,
   rawMd,
   noteTitle,
-  onSaveDoubt,
   onJumpToHeading,
   onClose,
-  similarityFn,
 }: DoubtPopoverProps) {
-  const [saved, setSaved] = useState(false)
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -45,13 +37,9 @@ export function DoubtPopover({
         context.selectedText,
         context.enclosingSentence,
         context.heading || noteTitle,
-        undefined,
-        similarityFn,
       ),
-    [rawMd, context.selectedText, context.enclosingSentence, context.heading, noteTitle, similarityFn],
+    [rawMd, context.selectedText, context.enclosingSentence, context.heading, noteTitle],
   )
-
-  const primaryAnswer = analysis.frontmatterMatch?.answer ?? analysis.directAnswer?.sentence ?? null
 
   const extraAnswers = useMemo<DoubtAnswerMatch[]>(() => {
     const list: DoubtAnswerMatch[] = []
@@ -71,11 +59,6 @@ export function DoubtPopover({
   const handleJump = (headingId: string) => {
     onJumpToHeading(headingId)
     onClose()
-  }
-
-  const handleSave = () => {
-    onSaveDoubt(primaryAnswer ?? context.enclosingSentence)
-    setSaved(true)
   }
 
   return (
@@ -181,16 +164,10 @@ export function DoubtPopover({
         <span className="min-w-0 truncate text-[11px] text-text-muted">“{context.selectedText}”</span>
         <button
           type="button"
-          disabled={saved}
-          onClick={handleSave}
-          className="inline-flex shrink-0 items-center gap-1 rounded bg-accent px-2.5 py-1 text-xs font-semibold text-[#0b1116] hover:bg-(--accent-primary-hover) disabled:opacity-65"
+          onClick={onClose}
+          className="inline-flex shrink-0 items-center rounded border border-border-subtle px-2.5 py-1 text-xs font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary"
         >
-          {saved ? (
-            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-          {saved ? 'Saved' : 'Save Doubt'}
+          Close
         </button>
       </div>
     </motion.div>

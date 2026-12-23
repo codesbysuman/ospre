@@ -2,15 +2,26 @@ import { useEffect, useRef } from 'react'
 import type { FrontmatterDoubt } from '~/core/markdown/frontmatter'
 import type { HighlightRecord } from '~/core/storage/types'
 
+export interface CustomSelectionPayload {
+  text: string
+  rect: { top: number; bottom: number; left: number; width: number }
+  blockText: string
+  startOffset: number
+  endOffset: number
+  boldTerms: string[]
+}
+
 interface MarkdownViewProps {
   html: string
   focusMode: boolean
   activeSearchQuery: string
   activeMatchIndex: number
+  blurredRecallText?: string | null
   highlights: HighlightRecord[]
   frontmatterDoubts: FrontmatterDoubt[]
   onMatchCountChange: (count: number) => void
   onPointerUp: () => void
+  onCustomSelection?: (payload: CustomSelectionPayload | null) => void
   onClickDoubtTerm: (doubt: FrontmatterDoubt, enclosingSentence: string) => void
   onDragStartText: (text: string) => void
   onDragEndText: () => void
@@ -153,10 +164,12 @@ export function MarkdownView({
   focusMode,
   activeSearchQuery,
   activeMatchIndex,
+  blurredRecallText,
   highlights,
   frontmatterDoubts,
   onMatchCountChange,
   onPointerUp,
+  onCustomSelection,
   onClickDoubtTerm,
   onDragStartText,
   onDragEndText,
@@ -170,6 +183,7 @@ export function MarkdownView({
     if (!el) return
 
     unwrapElements(el, 'mark.ospre-search-hit')
+    unwrapElements(el, 'mark.ospre-recall-mask')
     unwrapElements(el, 'mark.ospre-user-highlight')
     unwrapElements(el, 'button.ospre-doubt-term')
 
@@ -190,6 +204,11 @@ export function MarkdownView({
     // 2. User highlights across any inline elements (including bold, code, doubt terms)
     for (const hl of highlights) {
       wrapCrossNodeHighlight(el, hl)
+    }
+
+    // 2b. Blur active recall text in place while the recall modal is open
+    if (blurredRecallText && blurredRecallText.trim()) {
+      wrapTextMatches(el, blurredRecallText, 'mark', 'ospre-recall-mask')
     }
 
     // 3. Find-in-note highlights
@@ -224,7 +243,7 @@ export function MarkdownView({
         cancelled = true
       }
     }
-  }, [html, activeSearchQuery, highlights, frontmatterDoubts, articleRef, onMatchCountChange])
+  }, [html, activeSearchQuery, blurredRecallText, highlights, frontmatterDoubts, articleRef, onMatchCountChange])
 
   // Move active search highlight & scroll into view
   useEffect(() => {
@@ -255,13 +274,6 @@ export function MarkdownView({
 
   const handleClick = (e: React.MouseEvent<HTMLElement>) => {
     const target = e.target as HTMLElement
-
-    // Keep Chrome mobile's Touch-to-Search from hijacking plain-text taps.
-    if (!target.closest('a, button, input, textarea, select, [contenteditable="true"]')) {
-      e.preventDefault()
-    }
-
-    if ((window.getSelection()?.toString().trim() ?? '').length > 0) return
 
     // Interactive MCQ option click
     const mcqOpt = target.closest('button[data-mcq-opt]') as HTMLElement | null
@@ -302,18 +314,77 @@ export function MarkdownView({
     onClickDoubtTerm(doubt, blockText)
   }
 
+  const getWordAtPoint = (clientX: number, clientY: number) => {
+    const doc = document as Document & {
+      caretRangeFromPoint?: (x: number, y: number) => Range | null
+      caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null
+    }
+    let node: Node | null = null
+    let offset = 0
+    if (doc.caretRangeFromPoint) {
+      const r = doc.caretRangeFromPoint(clientX, clientY)
+      if (r) {
+        node = r.startContainer
+        offset = r.startOffset
+      }
+    } else if (doc.caretPositionFromPoint) {
+      const p = doc.caretPositionFromPoint(clientX, clientY)
+      if (p) {
+        node = p.offsetNode
+        offset = p.offset
+      }
+    }
+    if (!node || node.nodeType !== Node.TEXT_NODE) return null
+    const text = node.textContent ?? ''
+    if (!text.trim()) return null
+
+    let start = Math.max(0, Math.min(offset, text.length))
+    let end = start
+    while (start > 0 && /\S/.test(text[start - 1])) start--
+    while (end < text.length && /\S/.test(text[end])) end++
+    const word = text.slice(start, end).trim()
+    if (!word) return null
+
+    const range = document.createRange()
+    range.setStart(node, start)
+    range.setEnd(node, end)
+    const rect = range.getBoundingClientRect()
+    const container =
+      (node.parentElement)?.closest('p, li, blockquote, td, h1, h2, h3') ?? articleRef.current
+    const blockText = container?.textContent ?? word
+    const boldTerms = Array.from(container?.querySelectorAll('strong') ?? [])
+      .map((el) => el.textContent?.trim() ?? '')
+      .filter(Boolean)
+
+    return {
+      text: word,
+      rect: { top: rect.top, bottom: rect.bottom, left: rect.left, width: rect.width },
+      blockText,
+      startOffset: Math.max(0, blockText.indexOf(word)),
+      endOffset: Math.max(0, blockText.indexOf(word)) + word.length,
+      boldTerms,
+    }
+  }
+
+  const handleContextMenu = (e: React.MouseEvent<HTMLElement>) => {
+    if (!window.matchMedia('(pointer: coarse)').matches) return
+    e.preventDefault()
+    if (onCustomSelection) {
+      const hit = getWordAtPoint(e.clientX, e.clientY)
+      if (hit) {
+        onCustomSelection(hit)
+        return
+      }
+    }
+    onPointerUp()
+  }
+
   const handleDragStart = (e: React.DragEvent<HTMLElement>) => {
     const selected = window.getSelection()?.toString().trim() ?? ''
     if (!selected) return
     e.dataTransfer.setData('text/plain', selected)
     e.dataTransfer.effectAllowed = 'copy'
     onDragStartText(selected)
-  }
-
-  const handleContextMenu = (e: React.MouseEvent<HTMLElement>) => {
-    if (!window.matchMedia('(pointer: coarse)').matches) return
-    e.preventDefault()
-    onPointerUp()
   }
 
   return (

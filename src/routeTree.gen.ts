@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HomeRouteImport } from './routes/home'
-import { Route as MockTestsRouteImport } from './routes/mock-tests'
 import { Route as NoteRouteImport } from './routes/note'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as NoteNoteIdRouteImport } from './routes/note.$noteId'
@@ -24,11 +23,6 @@ const IndexRoute = IndexRouteImport.update({
 const HomeRoute = HomeRouteImport.update({
   id: '/home',
   path: '/home',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MockTestsRoute = MockTestsRouteImport.update({
-  id: '/mock-tests',
-  path: '/mock-tests',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NoteRoute = NoteRouteImport.update({
@@ -50,7 +44,6 @@ const NoteNoteIdRoute = NoteNoteIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
-  '/mock-tests': typeof MockTestsRoute
   '/note': typeof NoteRouteWithChildren
   '/settings': typeof SettingsRoute
   '/note/$noteId': typeof NoteNoteIdRoute
@@ -58,7 +51,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
-  '/mock-tests': typeof MockTestsRoute
   '/note': typeof NoteRouteWithChildren
   '/settings': typeof SettingsRoute
   '/note/$noteId': typeof NoteNoteIdRoute
@@ -67,31 +59,21 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
-  '/mock-tests': typeof MockTestsRoute
   '/note': typeof NoteRouteWithChildren
   '/settings': typeof SettingsRoute
   '/note/$noteId': typeof NoteNoteIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    '/' | '/home' | '/mock-tests' | '/note' | '/settings' | '/note/$noteId'
+  fullPaths: '/' | '/home' | '/note' | '/settings' | '/note/$noteId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/home' | '/mock-tests' | '/note' | '/settings' | '/note/$noteId'
-  id:
-    | '__root__'
-    | '/'
-    | '/home'
-    | '/mock-tests'
-    | '/note'
-    | '/settings'
-    | '/note/$noteId'
+  to: '/' | '/home' | '/note' | '/settings' | '/note/$noteId'
+  id: '__root__' | '/' | '/home' | '/note' | '/settings' | '/note/$noteId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HomeRoute: typeof HomeRoute
-  MockTestsRoute: typeof MockTestsRoute
   NoteRoute: typeof NoteRouteWithChildren
   SettingsRoute: typeof SettingsRoute
 }
@@ -110,13 +92,6 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof HomeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/mock-tests': {
-      id: '/mock-tests'
-      path: '/mock-tests'
-      fullPath: '/mock-tests'
-      preLoaderRoute: typeof MockTestsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/note': {
@@ -156,7 +131,6 @@ const NoteRouteWithChildren = NoteRoute._addFileChildren(NoteRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HomeRoute: HomeRoute,
-  MockTestsRoute: MockTestsRoute,
   NoteRoute: NoteRouteWithChildren,
   SettingsRoute: SettingsRoute,
 }

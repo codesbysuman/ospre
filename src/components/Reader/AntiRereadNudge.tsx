@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { Link } from '@tanstack/react-router'
 import { motion } from 'motion/react'
 import { Sparkles, X } from 'lucide-react'
 
@@ -39,11 +38,7 @@ export function AntiRereadNudge({ openCount, recallCount, onDismiss }: AntiRerea
       <div className="flex min-w-0 items-start gap-2">
         <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
         <span className="leading-relaxed">
-          Opened <strong className="tabular-nums text-text-primary">{openCount}</strong> times with zero recall checks. Highlight a key phrase to test yourself, or try a{' '}
-          <Link to="/mock-tests" className="text-accent underline underline-offset-2">
-            Mock Test
-          </Link>
-          .
+          Opened <strong className="tabular-nums text-text-primary">{openCount}</strong> times with zero recall checks. Highlight a key phrase to test yourself.
         </span>
       </div>
       <button

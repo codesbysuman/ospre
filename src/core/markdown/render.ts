@@ -34,7 +34,15 @@ export function sanitizeHtml(unsafeHtml: string): string {
       USE_PROFILES: { html: true },
       FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form'],
       FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus'],
-      ADD_ATTR: ['data-mermaid', 'data-study-kind', 'data-study-payload', 'data-answer'],
+      ADD_ATTR: [
+        'data-mermaid',
+        'data-study-kind',
+        'data-study-payload',
+        'data-answer',
+        'data-mcq-opt',
+        'data-fc-toggle',
+        'data-qna-toggle',
+      ],
     })
   }
   return fallbackSanitize(unsafeHtml)
@@ -58,7 +66,13 @@ function escapeHtml(val: string): string {
 function wrapScrollableBlocks(html: string): string {
   return html
     .replace(/<table([\s\S]*?)<\/table>/gi, '<div class="ospre-table-scroll"><table$1</table></div>')
-    .replace(/<pre([\s\S]*?)<\/pre>/gi, '<div class="ospre-code-scroll"><pre$1</pre></div>')
+    .replace(
+      /(<div class="ospre-mermaid"[^>]*>[\s\S]*?<\/div>)|(<pre[\s\S]*?<\/pre>)/gi,
+      (match, mermaidDiv: string | undefined, preBlock: string | undefined) => {
+        if (mermaidDiv) return mermaidDiv
+        return preBlock ? `<div class="ospre-code-scroll">${preBlock}</div>` : match
+      },
+    )
 }
 
 export function renderMarkdownOnce(

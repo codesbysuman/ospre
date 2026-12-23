@@ -204,6 +204,17 @@ export function BookmarkRibbonRail({
   )
 
   useEffect(() => {
+    if (!draggingId) return
+    const preventScroll = (e: TouchEvent) => {
+      e.preventDefault()
+    }
+    window.addEventListener('touchmove', preventScroll, { passive: false })
+    return () => {
+      window.removeEventListener('touchmove', preventScroll)
+    }
+  }, [draggingId])
+
+  useEffect(() => {
     if (!listOpen || isMobile) return
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setListOpen(false)

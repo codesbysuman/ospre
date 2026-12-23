@@ -5,7 +5,7 @@ describe('Ospre AI prompts cover research and full app capabilities', () => {
   it('note prompt mandates online research, citations, and every study feature', () => {
     expect(NOTE_AI_PROMPT).toMatch(/MANDATORY ONLINE RESEARCH/)
     expect(NOTE_AI_PROMPT).toMatch(/## Sources/)
-    expect(NOTE_AI_PROMPT).toContain('doubts:')
+    expect(NOTE_AI_PROMPT).toContain('definitions:')
     expect(NOTE_AI_PROMPT).toContain('mermaid')
     expect(NOTE_AI_PROMPT).toContain('mcq')
     expect(NOTE_AI_PROMPT).toContain('qna')

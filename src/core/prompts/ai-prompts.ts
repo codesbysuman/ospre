@@ -18,15 +18,15 @@ subject: Subject Name
 topic: Chapter or Topic Name
 tags: [3-6 lowercase tags]
 source: Primary source name or URL
-doubts:
+definitions:
   - term: Key Term 1
     answer: 1-2 sentence self-contained explanation anchored to this topic.
   - term: Key Term 2
     answer: 1-2 sentence self-contained explanation.
 ---
 Frontmatter rules:
-- Include 5–10 high-yield \`doubts\` entries for the concepts students most often confuse.
-- Every \`term\` must appear verbatim (case-insensitive) in the body so Ospre wraps it as a clickable doubt term.
+- Include 5–10 high-yield \`definitions:\` entries for concepts students most often confuse.
+- Every \`term\` must appear verbatim (case-insensitive) in the body so Ospre wraps it as a clickable dotted-underline term that opens a definition popover.
 - Answers must explain function, cause, or contrast—not merely restate a dictionary definition.
 
 HEADINGS & OUTLINE
@@ -34,13 +34,14 @@ HEADINGS & OUTLINE
 - Give every heading a clear, scannable name.
 
 WRITING FOR ACTIVE RECALL
-- Write short, self-contained paragraphs (2–5 sentences) and concise lists so Ospre can extract clean sentences for Doubt and Recall.
-- Use **bold key terms** selectively for high-yield concepts (1–3 per paragraph, never whole sentences or every other word). Bolds are strongly styled in the reader, so reserve them for the most important terms.
+- Write short, self-contained paragraphs (2–5 sentences) and concise lists so Ospre can extract clean sentences for Definition lookups and in-place Recall.
+- When a user clicks **Recall** on any selected phrase, Ospre **blurs that phrase directly in place** inside the note while keeping the write/speak modal open—so write clear, meaningful phrases that make sense when masked in context.
+- Use **bold key terms** selectively for high-yield concepts (1–3 per paragraph, never whole sentences or every other word). Bolds are styled as highlighted pills in body prose (and normal inside headings), so reserve them for the most important terms.
 - On first use, define acronyms as **ACRONYM** (full expansion), for example **ATP** (adenosine triphosphate).
-- Include explicit definition sentences ("X is/means/refers to..."), contrast sentences ("Unlike X, Y...", "By contrast...", "X is not ..."), and cause→effect sentences ("X pumps/produces/triggers/drives..."). Ospre's Doubt resolver looks for these patterns.
+- Include explicit definition sentences ("X is/means/refers to..."), contrast sentences ("Unlike X, Y...", "By contrast...", "X is not ..."), and cause→effect sentences ("X pumps/produces/triggers/drives...").
 - Use \`>\` blockquotes for 1–2 high-yield distinctions, exam traps, or key rules.
-- Use GFM tables (\`| :--- | :--- |\`) for comparisons, classifications, and cause/effect summaries.
-- Use inline \`code\` for formulae, symbols, and reaction notation (e.g. \`H+\`, \`C6H12O6\`).
+- Use GFM tables (\`| :--- | :--- |\`) for comparisons, classifications, and cause/effect summaries (Ospre automatically wraps tables in horizontal scroll containers on mobile).
+- Use inline \`code\` for formulae, symbols, and reaction notation (e.g. \`H+\`, \`C6H12O6\`), and standard fenced code blocks for longer snippets (auto-wrapped in horizontal scroll containers).
 - Use standard Markdown only: no raw HTML, no custom tags, no Ospre-specific syntax, and no stored stats inside the note.
 - Write clear sentences suitable for Read Aloud (Ospre can speak any selected passage).
 

@@ -85,7 +85,7 @@ export function parseFrontmatter(rawMd: string): ParsedDocument {
       topic: typeof parsed.topic === 'string' ? parsed.topic.trim() : undefined,
       tags,
       source: typeof parsed.source === 'string' ? parsed.source.trim() : undefined,
-      doubts: parseDoubtsField(parsed.doubts),
+      doubts: parseDoubtsField(parsed.definitions),
     },
     body: rawMd.slice(match[0].length),
   }

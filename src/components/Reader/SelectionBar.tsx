@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { Brain, HelpCircle, Highlighter, Volume2 } from 'lucide-react'
+import { Brain, Highlighter, Volume2 } from 'lucide-react'
 import type { DidYouMeanSuggestion } from '~/core/context-resolver/resolver'
 
 const HIGHLIGHT_PRESETS = ['#d49b4b', '#4ca882', '#6ba8c7', '#a18cd1', '#d46a6a']
@@ -19,13 +19,12 @@ interface SelectionBarProps {
   onHighlightColorChange: (color: string) => void
   onAcceptSuggestion: (suggestedText: string) => void
   onRead: () => void
-  onDoubt: () => void
   onRecall: () => void
   onHighlight: (color: string) => void
 }
 
 /**
- * Smart viewport-aware floating selection bar: Read · Doubt · Recall · Highlight [■]
+ * Smart viewport-aware floating selection bar: Read · Recall · Highlight [■]
  * Auto-flips above/below selection and clamps horizontally inside the viewport.
  */
 export function SelectionBar({
@@ -35,7 +34,6 @@ export function SelectionBar({
   onHighlightColorChange,
   onAcceptSuggestion,
   onRead,
-  onDoubt,
   onRecall,
   onHighlight,
 }: SelectionBarProps) {
@@ -80,7 +78,7 @@ export function SelectionBar({
       exit={{ opacity: 0, y: pos.placeBelow ? -4 : 4, scale: 0.96 }}
       transition={{ duration: 0.14, ease: 'easeOut' }}
       style={{ top: pos.top, left: pos.left }}
-      className="fixed z-40 flex flex-col gap-1"
+      className="fixed z-40 flex select-none flex-col gap-1"
       onPointerDown={(e) => e.stopPropagation()}
     >
       <div className="relative flex items-center divide-x divide-border-subtle overflow-visible rounded-md border border-border-strong bg-elevated shadow-xl">
@@ -91,14 +89,6 @@ export function SelectionBar({
         >
           <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
           Read
-        </button>
-        <button
-          type="button"
-          onClick={onDoubt}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-text-primary hover:bg-surface-hover hover:text-accent"
-        >
-          <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-          Doubt
         </button>
         <button
           type="button"

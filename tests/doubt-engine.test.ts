@@ -7,7 +7,7 @@ import { parseFrontmatter } from '../src/core/markdown/frontmatter'
 const SAMPLE_MD = `---
 subject: Biology
 topic: Cell Energy
-doubts:
+definitions:
   - term: mitochondria
     answer: Double-membraned organelles producing ATP via oxidative phosphorylation.
   - term: ATP synthase

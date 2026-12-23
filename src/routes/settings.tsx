@@ -48,7 +48,6 @@ function ProfileSettingsPage() {
 
         <nav aria-label="Primary navigation" className="hidden items-center gap-5 text-xs font-medium text-text-secondary md:flex">
           <Link to="/home" className="hover:text-text-primary">Home</Link>
-          <Link to="/mock-tests" className="hover:text-text-primary">Tests</Link>
           <Link to="/settings" className="text-text-primary">Profile</Link>
         </nav>
 

@@ -15,7 +15,7 @@ import { resolveSelectionContext, type ResolvedContext } from '~/core/context-re
 import { generateBookmarkMeta, generateShortTitle } from '~/core/context-resolver/short-title'
 import { TopBar } from '~/components/AppShell/TopBar'
 import { MobileDock } from '~/components/AppShell/MobileDock'
-import { MarkdownView } from '~/components/Reader/MarkdownView'
+import { MarkdownView, type CustomSelectionPayload } from '~/components/Reader/MarkdownView'
 import { EditModeEditor } from '~/components/Reader/EditModeEditor'
 import { SelectionBar, type SelectionRect } from '~/components/Reader/SelectionBar'
 import { AntiRereadNudge } from '~/components/Reader/AntiRereadNudge'
@@ -91,6 +91,7 @@ function ReaderWorkspace() {
   const [readAloudText, setReadAloudText] = useState<string | null>(null)
   const [doubtCtx, setDoubtCtx] = useState<ResolvedContext | null>(null)
   const [recallCtx, setRecallCtx] = useState<ResolvedContext | null>(null)
+  const [recallRevealed, setRecallRevealed] = useState(false)
 
   const showToast = useCallback((msg: string) => {
     setToast(msg)
@@ -349,6 +350,7 @@ function ReaderWorkspace() {
 
     const range = sel.getRangeAt(0)
     const rect = range.getBoundingClientRect()
+    if (rect.width === 0 && rect.height === 0) return
     const container =
       (range.startContainer.nodeType === Node.TEXT_NODE
         ? range.startContainer.parentElement
@@ -405,6 +407,31 @@ function ReaderWorkspace() {
       document.removeEventListener('selectionchange', onSelectionChange)
     }
   }, [handlePointerUp])
+
+  const handleCustomSelection = useCallback(
+    (payload: CustomSelectionPayload | null) => {
+      if (!payload) {
+        setSelectionRect(null)
+        setResolvedCtx(null)
+        return
+      }
+      const currentHeading =
+        rendered?.headings.find((h) => h.id === activeHeadingId)?.text ??
+        rendered?.headings[0]?.text ??
+        ''
+      const ctx = resolveSelectionContext({
+        blockText: payload.blockText,
+        rawStart: payload.startOffset,
+        rawEnd: payload.endOffset,
+        heading: currentHeading,
+        nearbyBoldTerms: payload.boldTerms,
+        fullNoteBody: rendered?.body ?? '',
+      })
+      setResolvedCtx(ctx)
+      setSelectionRect(payload.rect)
+    },
+    [rendered, activeHeadingId],
+  )
 
   const handleClickDoubtTerm = (doubt: FrontmatterDoubt, enclosingSentence: string) => {
     const currentHeading =
@@ -633,10 +660,12 @@ function ReaderWorkspace() {
                     focusMode={settings.focusMode}
                     activeSearchQuery={findOpen ? findQuery : ''}
                     activeMatchIndex={findIndex}
+                    blurredRecallText={recallRevealed ? null : (recallCtx?.selectedText ?? null)}
                     highlights={highlights}
                     frontmatterDoubts={rendered.frontmatter.doubts}
                     onMatchCountChange={setFindCount}
                     onPointerUp={handlePointerUp}
+                    onCustomSelection={handleCustomSelection}
                     onClickDoubtTerm={handleClickDoubtTerm}
                     onDragStartText={() => {
                       setIsDraggingText(true)
@@ -835,15 +864,12 @@ function ReaderWorkspace() {
               setReadAloudText(resolvedCtx.selectedText)
               setSelectionRect(null)
             }}
-            onDoubt={() => {
-              setDoubtCtx(resolvedCtx)
-              setRecallCtx(null)
-              setSelectionRect(null)
-            }}
             onRecall={() => {
               setRecallCtx(resolvedCtx)
+              setRecallRevealed(false)
               setDoubtCtx(null)
               setSelectionRect(null)
+              window.getSelection()?.removeAllRanges()
             }}
             onHighlight={(color) => void handleHighlightSelection(color)}
           />
@@ -859,18 +885,6 @@ function ReaderWorkspace() {
             rawMd={activeNote.rawMd}
             noteTitle={activeNote.title}
             onJumpToHeading={handleJumpToHeading}
-            onSaveDoubt={async (noteContent) => {
-              const saved = await dbClient.addStudyItem({
-                noteId: activeNote.id,
-                type: 'doubt',
-                title: doubtCtx.shortTitle,
-                exactText: doubtCtx.selectedText,
-                heading: doubtCtx.heading,
-                noteContent,
-              })
-              setStudyItems((prev) => [saved, ...prev])
-              showToast('Doubt saved')
-            }}
             onClose={() => setDoubtCtx(null)}
           />
         )}
@@ -882,6 +896,7 @@ function ReaderWorkspace() {
             <InlineRecallCard
               context={recallCtx}
               onLogged={async (entry) => {
+                setRecallRevealed(true)
                 await dbClient.addRecallLog({
                   noteId: activeNote.id,
                   exactText: entry.exactText,
@@ -905,7 +920,10 @@ function ReaderWorkspace() {
                   setStudyItems((prev) => [missed, ...prev])
                 }
               }}
-              onClose={() => setRecallCtx(null)}
+              onClose={() => {
+                setRecallCtx(null)
+                setRecallRevealed(false)
+              }}
             />
           )}
         </AnimatePresence>

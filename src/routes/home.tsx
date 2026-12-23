@@ -131,9 +131,6 @@ function LibraryHomePage() {
           <Link to="/home" className="text-text-primary">
             Home
           </Link>
-          <Link to="/mock-tests" className="hover:text-text-primary">
-            Tests
-          </Link>
           <Link to="/settings" className="hover:text-text-primary">
             Profile
           </Link>
