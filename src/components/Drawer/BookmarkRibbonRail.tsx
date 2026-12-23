@@ -343,7 +343,12 @@ export function BookmarkRibbonRail({
 
   const renderBookmarksList = () =>
     bookmarks.length === 0 ? (
-      <p className="py-3 text-center text-xs text-text-muted">No bookmarks placed yet.</p>
+      <div className="px-2 py-4 text-center text-xs text-text-muted">
+        <p className="font-medium text-text-secondary">No bookmarks yet</p>
+        <p className="mt-1 text-[11px] leading-relaxed">
+          Drag the ribbon onto any line to mark your spot.
+        </p>
+      </div>
     ) : (
       <ul role="list" className="space-y-1.5">
         {bookmarks.map((bm) => {

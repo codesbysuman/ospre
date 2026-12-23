@@ -18,6 +18,8 @@
     "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-start": "^1.170.1",
+    "dom-anchor-text-position": "^5.0.0",
+    "dom-anchor-text-quote": "^4.0.2",
     "dompurify": "^3.5.1",
     "lucide-react": "^1.94.0",
     "marked": "^18.4.2",

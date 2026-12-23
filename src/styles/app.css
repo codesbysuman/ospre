@@ -3,38 +3,38 @@
 :root {
   color-scheme: dark;
 
-  /* Core Dark Slate Reading Palette */
-  --bg-canvas: #121417;
-  --bg-surface: #181b20;
-  --bg-surface-hover: #20242b;
-  --bg-elevated: #22262e;
-  --border-subtle: #282d36;
-  --border-strong: #373f4d;
+  /* Eye-Calming Soft Dark Slate Reading Palette */
+  --bg-canvas: #1a1d21;
+  --bg-surface: #21252b;
+  --bg-surface-hover: #282d35;
+  --bg-elevated: #2b303a;
+  --border-subtle: #313742;
+  --border-strong: #3e4654;
 
-  --text-primary: #eef1f5;
-  --text-secondary: #a9b3c2;
-  --text-muted: #8a95a8;
+  --text-primary: #d6dbe2;
+  --text-secondary: #a3adbc;
+  --text-muted: #828c9c;
 
-  --accent-primary: #73b5d4;
-  --accent-primary-hover: #8cc7e2;
-  --accent-primary-muted: rgba(115, 181, 212, 0.16);
+  --accent-primary: #7eb2cc;
+  --accent-primary-hover: #93c1d8;
+  --accent-primary-muted: rgba(126, 178, 204, 0.14);
 
-  /* Customizable Recall & Highlight Tokens */
-  --hl-recall-sure: #4ca882;
-  --hl-recall-shaky: #d49b4b;
-  --hl-recall-miss: #d46a6a;
-  --hl-search-match: rgba(212, 155, 75, 0.32);
+  /* Customizable Recall & Highlight Tokens (muted, low-glare) */
+  --hl-recall-sure: #6fa88e;
+  --hl-recall-shaky: #cfa262;
+  --hl-recall-miss: #c97b7b;
+  --hl-search-match: rgba(207, 162, 98, 0.28);
 
-  /* Customizable Markdown Element Tokens */
-  --md-h1-color: #f1f3f6;
-  --md-h2-color: #dce3ec;
-  --md-h3-color: #c2cdd9;
-  --md-blockquote-border: #73b5d4;
-  --md-code-bg: #181b20;
-  --md-link-color: #86c8e8;
-  --md-strong-color: #f5d28a;
-  --md-strong-bg: rgba(224, 177, 94, 0.14);
-  --md-strong-border: rgba(240, 190, 110, 0.5);
+  /* Simplified, Unambiguous, Eye-Calming Markdown Tokens */
+  --md-h1-color: #dde2e8;
+  --md-h2-color: #cfd6df;
+  --md-h3-color: #bcc5d1;
+  --md-blockquote-border: #7eb2cc;
+  --md-code-bg: #21252b;
+  --md-link-color: #7eb2cc;
+  --md-strong-color: #e2e6ec;
+  --md-strong-bg: transparent;
+  --md-strong-border: transparent;
 
   /* 7 Distinct Bookmark Color-Wheel Slots (Fixed Hues on Dark) */
   --bm-slot-1: #e07a7a;
@@ -143,20 +143,6 @@ select {
   user-select: text;
 }
 
-@media (pointer: coarse) {
-  .ospre-prose {
-    -webkit-user-select: none;
-    user-select: none;
-  }
-}
-
-.ospre-prose mark.ospre-custom-sel {
-  background: rgba(115, 181, 212, 0.35);
-  color: #ffffff;
-  border-radius: 0.18rem;
-  padding: 0 0.05em;
-}
-
 .ospre-prose h1,
 .ospre-prose h2,
 .ospre-prose h3,
@@ -200,13 +186,7 @@ select {
 
 .ospre-prose strong {
   color: var(--md-strong-color);
-  font-weight: 660;
-  background: var(--md-strong-bg);
-  border-bottom: 1px solid var(--md-strong-border);
-  border-radius: 0.22rem;
-  padding: 0.02em 0.2em;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+  font-weight: 700;
 }
 
 .ospre-prose :is(h1, h2, h3, h4) strong {
@@ -324,11 +304,16 @@ select {
 }
 
 .ospre-prose img {
+  display: block;
   max-width: 100%;
+  max-height: 70vh;
+  width: auto;
   height: auto;
+  object-fit: contain;
   border-radius: 0.5rem;
-  margin: 1.25rem 0;
+  margin: 1.5rem auto;
   border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
 }
 
 .ospre-prose .ospre-mermaid {

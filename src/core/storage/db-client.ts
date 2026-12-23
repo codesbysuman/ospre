@@ -362,12 +362,24 @@ class OspreDbClient {
   async addHighlight(input: Omit<HighlightRecord, 'id' | 'createdAt'>): Promise<HighlightRecord> {
     await this.init()
     const clean = input.exactText.trim()
-    const existing = this.snapshot.highlights.find(
-      (h) => h.noteId === input.noteId && h.exactText.toLowerCase() === clean.toLowerCase(),
-    )
+    const hasOffsets =
+      typeof input.startOffset === 'number' && typeof input.endOffset === 'number'
+    const existing = this.snapshot.highlights.find((h) => {
+      if (h.noteId !== input.noteId) return false
+      if (hasOffsets && typeof h.startOffset === 'number' && typeof h.endOffset === 'number') {
+        return h.startOffset === input.startOffset && h.endOffset === input.endOffset
+      }
+      return h.exactText.toLowerCase() === clean.toLowerCase()
+    })
     if (existing) {
       existing.color = input.color
       existing.heading = input.heading || existing.heading
+      if (hasOffsets) {
+        existing.startOffset = input.startOffset
+        existing.endOffset = input.endOffset
+        existing.prefix = input.prefix
+        existing.suffix = input.suffix
+      }
       this.persistLocalSnapshot()
       return { ...existing }
     }

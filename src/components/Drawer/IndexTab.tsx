@@ -80,7 +80,7 @@ export function IndexTab({ outline, activeHeadingId, onJumpToHeading }: IndexTab
   if (outline.length === 0) {
     return (
       <p className="rounded border border-dashed border-border-subtle px-3 py-5 text-center text-xs text-text-muted">
-        No H1–H3 headings detected in this note.
+        No sections yet — add headings to your note to navigate quickly.
       </p>
     )
   }

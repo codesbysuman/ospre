@@ -67,13 +67,13 @@ export interface ReaderSettings {
 }
 
 export const DEFAULT_READER_COLORS: ReaderColorTokens = {
-  hlRecallSure: '#4ca882',
-  hlRecallShaky: '#d49b4b',
-  hlRecallMiss: '#d46a6a',
-  mdH2Color: '#dce3ec',
-  mdBlockquoteBorder: '#73b5d4',
-  mdCodeBg: '#181b20',
-  mdLinkColor: '#86c8e8',
+  hlRecallSure: '#6fa88e',
+  hlRecallShaky: '#cfa262',
+  hlRecallMiss: '#c97b7b',
+  mdH2Color: '#cfd6df',
+  mdBlockquoteBorder: '#7eb2cc',
+  mdCodeBg: '#21252b',
+  mdLinkColor: '#7eb2cc',
 }
 
 export const DEFAULT_READER_SETTINGS: ReaderSettings = {
@@ -88,6 +88,12 @@ export interface HighlightRecord {
   exactText: string
   heading: string
   color: string
+  /** Optional W3C Web Annotation TextPosition selector offsets */
+  startOffset?: number
+  endOffset?: number
+  /** Optional W3C Web Annotation TextQuote context strings */
+  prefix?: string
+  suffix?: string
   createdAt: string
 }
 

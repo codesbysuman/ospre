@@ -109,9 +109,19 @@ export function GlobalSearchModal({
                   Searching…
                 </p>
               ) : hits.length === 0 ? (
-                <p className="py-6 text-center text-xs text-text-muted">
-                  No matching passages found for “{query}”.
-                </p>
+                <div className="py-8 text-center text-xs text-text-muted">
+                  <p className="font-medium text-text-secondary">
+                    No passages found for “{query}”
+                  </p>
+                  <p className="mt-1 text-[11px]">Try a shorter keyword or different phrase.</p>
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    className="mt-3 rounded border border-border-subtle px-3 py-1 text-[11px] font-medium text-text-primary hover:border-accent hover:text-accent"
+                  >
+                    Clear search
+                  </button>
+                </div>
               ) : (
                 <ul role="list" className="space-y-1">
                   {hits.map((hit) => (

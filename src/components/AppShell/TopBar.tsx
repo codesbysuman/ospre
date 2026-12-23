@@ -77,17 +77,7 @@ export function TopBar({
       </div>
 
       {/* Center: Clean text-only desktop navigation */}
-      <nav
-        aria-label="Primary navigation"
-        className="hidden items-center gap-5 text-xs font-medium text-text-secondary md:flex"
-      >
-        <Link to="/home" className="hover:text-text-primary">
-          Home
-        </Link>
-        <Link to="/settings" className="hover:text-text-primary">
-          Profile
-        </Link>
-      </nav>
+      {/* Top nav disabled for now while only Home exists */}
 
       {/* Right: Search + Tools menu + Mobile/Compact sheets */}
       <div className="flex shrink-0 items-center gap-1">
@@ -204,13 +194,6 @@ export function TopBar({
                   className="text-xs font-medium text-text-secondary hover:text-text-primary"
                 >
                   Home
-                </Link>
-                <Link
-                  to="/settings"
-                  onClick={() => setToolsOpen(false)}
-                  className="text-xs font-medium text-text-secondary hover:text-text-primary"
-                >
-                  Profile
                 </Link>
               </div>
             </div>

@@ -102,7 +102,7 @@ export function SelectionBar({
           <button
             type="button"
             onClick={() => onHighlight(highlightColor)}
-            title="Highlight selected text (stored in DB, never edits .md)"
+            title="Highlight selected text (keeps your original note unchanged)"
             className="inline-flex items-center gap-1.5 py-1.5 pr-1.5 pl-2.5 text-xs font-medium text-text-primary hover:bg-surface-hover"
           >
             <Highlighter className="h-3.5 w-3.5" style={{ color: highlightColor }} aria-hidden="true" />

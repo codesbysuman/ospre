@@ -124,17 +124,7 @@ function LibraryHomePage() {
           <span className="text-xs font-medium text-text-secondary">Library</span>
         </div>
 
-        <nav
-          aria-label="Primary navigation"
-          className="hidden items-center gap-5 text-xs font-medium text-text-secondary md:flex"
-        >
-          <Link to="/home" className="text-text-primary">
-            Home
-          </Link>
-          <Link to="/settings" className="hover:text-text-primary">
-            Profile
-          </Link>
-        </nav>
+        {/* Top nav disabled for now while only Home exists */}
 
         <div className="flex items-center gap-2">
           <button
@@ -210,11 +200,43 @@ function LibraryHomePage() {
           </div>
         ) : grouped.length === 0 ? (
           <div className="mt-10 rounded-lg border border-dashed border-border-strong bg-surface/40 p-10 text-center">
-            <FolderOpen className="mx-auto mb-2 h-6 w-6 text-text-muted" aria-hidden="true" />
-            <p className="text-sm font-medium text-text-primary">No matching notes</p>
-            <p className="mt-1 text-xs text-text-secondary">
-              Clear your filter or import a standard Markdown file to get started.
-            </p>
+            <FolderOpen className="mx-auto mb-3 h-7 w-7 text-accent/80" aria-hidden="true" />
+            {notes.length === 0 ? (
+              <>
+                <p className="text-sm font-semibold text-text-primary">Your library is empty</p>
+                <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-text-secondary">
+                  Import a Markdown (.md) note or paste one directly to start reading, highlighting, and practicing Recall.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImportMounted(true)
+                    setImportOpen(true)
+                  }}
+                  className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-[#0b1116] hover:bg-(--accent-primary-hover)"
+                >
+                  <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Import your first note
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="text-sm font-semibold text-text-primary">No matching notes</p>
+                <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-text-secondary">
+                  No notes match your current search or subject filter.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('')
+                    setActiveSubject('All')
+                  }}
+                  className="mt-4 inline-flex items-center rounded-md border border-border-strong bg-surface px-3.5 py-1.5 text-xs font-medium text-text-primary hover:border-accent hover:text-accent"
+                >
+                  Clear filters
+                </button>
+              </>
+            )}
           </div>
         ) : (
           <div className="mt-8 space-y-10">

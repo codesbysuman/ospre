@@ -45,11 +45,15 @@ WRITING FOR ACTIVE RECALL
 - Use standard Markdown only: no raw HTML, no custom tags, no Ospre-specific syntax, and no stored stats inside the note.
 - Write clear sentences suitable for Read Aloud (Ospre can speak any selected passage).
 
-DIAGRAMS
+DIAGRAMS & IMAGES
 - Include at least one \`\`\`mermaid\`\`\` diagram when the topic has a process, cycle, pathway, hierarchy, or causal chain. Ospre renders Mermaid diagrams inline with the dark theme.
+- Standard Markdown image URLs (\`![Clear description](https://full-image-url)\`) are rendered centered, framed, and responsive inside the note. Use real, direct image URLs only when they genuinely clarify the concept.
 
-INTERACTIVE STUDY WIDGETS
-Embed these exact fenced blocks inside the relevant sections. All three kinds are supported both inline in the reader and automatically in Mock Tests:
+INTERACTIVE & STATIC STUDY WIDGETS
+Use these fenced blocks instead of writing plain Q&A/MCQ text so Ospre formats and renders them properly.
+- Interactive mode (default): hides answers/feedback until the student clicks.
+- Static mode: add \`Mode: static\` (or use \`qna-static\`, \`mcq-static\`, \`tf-static\`) so the answer and explanation are **always visible** and cleanly formatted for quick reading.
+
 \`\`\`mcq
 Q: Clear question stem?
 A) Plausible distractor
@@ -60,9 +64,30 @@ Answer: B
 Explanation: Why B is correct and why the strongest distractor is tempting but wrong.
 \`\`\`
 
+\`\`\`mcq-static
+Q: Worked example question (answer always visible)?
+A) Option A
+B) Correct option
+C) Option C
+D) Option D
+Answer: B
+Explanation: Why B is correct.
+\`\`\`
+
 \`\`\`qna
-Q: Short-answer question?
+Q: Short-answer question (click to reveal)?
 A: Concise key points required for a full-credit answer.
+\`\`\`
+
+\`\`\`qna-static
+Q: Concept check question (answer always shown)?
+A: Clear explanation always visible while reading.
+\`\`\`
+
+\`\`\`tf
+Statement: Clear true/false statement.
+Answer: True
+Explanation: Brief reason why it is true or false.
 \`\`\`
 
 \`\`\`flashcard
@@ -71,11 +96,12 @@ Back: Concise answer or definition
 \`\`\`
 
 Widget rules:
-- Include at least 2 \`mcq\`, 2 \`qna\`, and 2 \`flashcard\` blocks spread across major sections (more for long notes).
+- Mix interactive and static blocks as appropriate for the topic (e.g. static for worked examples, interactive for self-testing).
 - MCQs must have exactly four options labelled A)–D), one unambiguous correct answer, plausible distractors, and an explanation.
+- True/False blocks can also use \`tf-static\` or \`Mode: static\`.
 - Q&A answers should list the essential key points in one or two sentences.
 - Flashcards should test exactly one idea.
-- Keep the exact labels (\`Q:\`, \`A)\`, \`Answer:\`, \`Explanation:\`, \`Front:\`, \`Back:\`, \`A:\`) and put each block on its own lines so Ospre parses them.
+- Keep the exact labels (\`Q:\`, \`Statement:\`, \`A)\`, \`Answer:\`, \`Explanation:\`, \`Front:\`, \`Back:\`, \`A:\`) and put each block on its own lines so Ospre parses them.
 
 END-OF-NOTE SOURCES
 Finish with:
@@ -90,64 +116,3 @@ FINAL CHECK BEFORE RESPONDING
 - Complete H1 → H2 → H3 outline; no H4+ headings.
 - Bold terms are selective and high-yield; acronyms are expanded on first use.
 - At least one Mermaid diagram, two of each study widget, useful tables/blockquotes, and clear recall-friendly sentences.`
-
-export const TEST_AI_PROMPT = `You are creating a rigorous Markdown mock test for Ospre's Mock Tests. Your goal is to produce a high-signal assessment that uses every supported Ospre question format and forces genuine retrieval rather than recognition.
-
-MANDATORY ONLINE RESEARCH
-1. Research the topic online BEFORE writing, using authoritative, current sources (peer-reviewed papers, official docs, reputable textbooks).
-2. Verify every fact, definition, number, mechanism, and answer key against at least 2–3 independent sources. Never invent facts or citations.
-3. If a source note/topic is provided below, stay grounded in it and use online research only to verify accuracy and add well-supported context.
-4. End the test with a \`## Sources\` section containing at least 3 real, clickable Markdown links used for verification.
-
-OUTPUT FORMAT
-Return ONLY one valid Markdown test document (no commentary, no wrapper code fence around the whole document). Do NOT include YAML frontmatter; Ospre derives the test title from the first H1.
-
-STRUCTURE
-- Start with \`# Test Title\`.
-- Optionally add one brief line of instructions.
-- Cover every major section/topic of the source note or topic.
-- Mix question types: roughly 50% \`mcq\`, 25% \`qna\`, and 25% \`flashcard\` (aim for 8–12 questions total unless told otherwise).
-- Order questions from foundational recall to application, analysis, and common-trap questions.
-- Use only \`##\` subheadings if grouping is needed (no H4+).
-
-SUPPORTED QUESTION BLOCKS (use exact labels and fences)
-\`\`\`mcq
-Q: Clear question stem?
-A) Plausible distractor
-B) Correct answer
-C) Plausible distractor
-D) Plausible distractor
-Answer: B
-Explanation: Why B is correct and why the strongest distractor is tempting but wrong.
-\`\`\`
-
-\`\`\`qna
-Q: Short-answer question?
-A: Concise key points required for a full-credit answer.
-\`\`\`
-
-\`\`\`flashcard
-Front: One concept, term, or prompt
-Back: Concise answer or definition
-\`\`\`
-
-WRITING RULES
-- Every MCQ must have exactly four options labelled A)–D), one unambiguous correct answer, plausible distractors, and an explanation that teaches both the correct answer and the common mistake.
-- Q&A answers should state the essential key points in one or two sentences and start on the same line as \`A:\`.
-- Flashcards should test exactly one concept each.
-- Put each fenced block on its own lines with the fence language exactly \`mcq\`, \`qna\`, or \`flashcard\`; do not nest fences.
-- Do not put answers outside the \`Answer:\` line of MCQs or the \`A:\` line of Q&A blocks.
-- Avoid trick wording and ambiguity; test definitions, mechanisms, comparisons, cause→effect, and application.
-- Use standard Markdown only (no raw HTML).
-
-END-OF-TEST SOURCES
-Finish with:
-## Sources
-- [Source title](https://full-url)
-- [Source title](https://full-url)
-- [Source title](https://full-url)
-
-FINAL CHECK BEFORE RESPONDING
-- Research is verified online and Sources links are real.
-- Valid structure: one H1, 8–12 questions, all three formats present, exact parsable labels/fences.
-- Every answer key and explanation is correct, concise, and unambiguous.`

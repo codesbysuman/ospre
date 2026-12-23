@@ -12,10 +12,11 @@ import type {
 import type { FrontmatterDoubt } from '~/core/markdown/frontmatter'
 import { invalidateNoteCache, renderMarkdownOnce } from '~/core/markdown/render'
 import { resolveSelectionContext, type ResolvedContext } from '~/core/context-resolver/resolver'
+import { captureHighlightAnchor, type HighlightAnchor } from '~/core/highlights/anchor'
 import { generateBookmarkMeta, generateShortTitle } from '~/core/context-resolver/short-title'
 import { TopBar } from '~/components/AppShell/TopBar'
 import { MobileDock } from '~/components/AppShell/MobileDock'
-import { MarkdownView, type CustomSelectionPayload } from '~/components/Reader/MarkdownView'
+import { MarkdownView } from '~/components/Reader/MarkdownView'
 import { EditModeEditor } from '~/components/Reader/EditModeEditor'
 import { SelectionBar, type SelectionRect } from '~/components/Reader/SelectionBar'
 import { AntiRereadNudge } from '~/components/Reader/AntiRereadNudge'
@@ -87,10 +88,12 @@ function ReaderWorkspace() {
   // Selection & active recall states
   const [selectionRect, setSelectionRect] = useState<SelectionRect | null>(null)
   const [resolvedCtx, setResolvedCtx] = useState<ResolvedContext | null>(null)
+  const [pendingAnchor, setPendingAnchor] = useState<HighlightAnchor | null>(null)
   const [highlightColor, setHighlightColor] = useState<string>('#d49b4b')
   const [readAloudText, setReadAloudText] = useState<string | null>(null)
   const [doubtCtx, setDoubtCtx] = useState<ResolvedContext | null>(null)
   const [recallCtx, setRecallCtx] = useState<ResolvedContext | null>(null)
+  const [recallAnchor, setRecallAnchor] = useState<HighlightAnchor | null>(null)
   const [recallRevealed, setRecallRevealed] = useState(false)
 
   const showToast = useCallback((msg: string) => {
@@ -351,14 +354,23 @@ function ReaderWorkspace() {
     const range = sel.getRangeAt(0)
     const rect = range.getBoundingClientRect()
     if (rect.width === 0 && rect.height === 0) return
-    const container =
-      (range.startContainer.nodeType === Node.TEXT_NODE
+    const startContainer =
+      range.startContainer.nodeType === Node.TEXT_NODE
         ? range.startContainer.parentElement
         : (range.startContainer as HTMLElement)
-      )?.closest('p, li, blockquote, td, h1, h2, h3') ?? articleRef.current
+    const endContainer =
+      range.endContainer.nodeType === Node.TEXT_NODE
+        ? range.endContainer.parentElement
+        : (range.endContainer as HTMLElement)
 
-    const blockText = container?.textContent ?? rawText
-    const rawStart = Math.max(0, blockText.indexOf(rawText))
+    const startBlock = startContainer?.closest('p, li, blockquote, td, th, h1, h2, h3, h4')
+    const endBlock = endContainer?.closest('p, li, blockquote, td, th, h1, h2, h3, h4')
+    const isMultiBlock = Boolean(startBlock && endBlock && startBlock !== endBlock)
+    const isHeading = Boolean(startBlock && /^H[1-4]$/.test(startBlock.tagName))
+
+    const container = startBlock ?? articleRef.current
+    const blockText = isMultiBlock || isHeading ? rawText : (container?.textContent ?? rawText)
+    const rawStart = isMultiBlock || isHeading ? 0 : Math.max(0, blockText.indexOf(rawText))
     const rawEnd = rawStart + rawText.length
 
     const boldTerms = Array.from(container?.querySelectorAll('strong') ?? [])
@@ -379,6 +391,9 @@ function ReaderWorkspace() {
       fullNoteBody: rendered?.body ?? '',
     })
 
+    const article = articleRef.current
+    const anchor = article ? captureHighlightAnchor(article, range) : null
+    setPendingAnchor(anchor)
     setResolvedCtx(ctx)
     setSelectionRect({
       top: rect.top,
@@ -407,31 +422,6 @@ function ReaderWorkspace() {
       document.removeEventListener('selectionchange', onSelectionChange)
     }
   }, [handlePointerUp])
-
-  const handleCustomSelection = useCallback(
-    (payload: CustomSelectionPayload | null) => {
-      if (!payload) {
-        setSelectionRect(null)
-        setResolvedCtx(null)
-        return
-      }
-      const currentHeading =
-        rendered?.headings.find((h) => h.id === activeHeadingId)?.text ??
-        rendered?.headings[0]?.text ??
-        ''
-      const ctx = resolveSelectionContext({
-        blockText: payload.blockText,
-        rawStart: payload.startOffset,
-        rawEnd: payload.endOffset,
-        heading: currentHeading,
-        nearbyBoldTerms: payload.boldTerms,
-        fullNoteBody: rendered?.body ?? '',
-      })
-      setResolvedCtx(ctx)
-      setSelectionRect(payload.rect)
-    },
-    [rendered, activeHeadingId],
-  )
 
   const handleClickDoubtTerm = (doubt: FrontmatterDoubt, enclosingSentence: string) => {
     const currentHeading =
@@ -471,17 +461,23 @@ function ReaderWorkspace() {
 
   const handleHighlightSelection = async (color: string) => {
     if (!activeNote || !resolvedCtx) return
+    const anchor = pendingAnchor
     const created = await dbClient.addHighlight({
       noteId: activeNote.id,
-      exactText: resolvedCtx.selectedText,
+      exactText: anchor?.exactText ?? resolvedCtx.selectedText,
       heading: resolvedCtx.heading,
       color,
+      startOffset: anchor?.startOffset,
+      endOffset: anchor?.endOffset,
+      prefix: anchor?.prefix,
+      suffix: anchor?.suffix,
     })
     setHighlights((prev) =>
       prev.some((h) => h.id === created.id)
         ? prev.map((h) => (h.id === created.id ? created : h))
         : [created, ...prev],
     )
+    setPendingAnchor(null)
     setSelectionRect(null)
     window.getSelection()?.removeAllRanges()
     showToast('Highlighted in note')
@@ -661,11 +657,11 @@ function ReaderWorkspace() {
                     activeSearchQuery={findOpen ? findQuery : ''}
                     activeMatchIndex={findIndex}
                     blurredRecallText={recallRevealed ? null : (recallCtx?.selectedText ?? null)}
+                    blurredRecallAnchor={recallRevealed ? null : recallAnchor}
                     highlights={highlights}
                     frontmatterDoubts={rendered.frontmatter.doubts}
                     onMatchCountChange={setFindCount}
                     onPointerUp={handlePointerUp}
-                    onCustomSelection={handleCustomSelection}
                     onClickDoubtTerm={handleClickDoubtTerm}
                     onDragStartText={() => {
                       setIsDraggingText(true)
@@ -866,8 +862,10 @@ function ReaderWorkspace() {
             }}
             onRecall={() => {
               setRecallCtx(resolvedCtx)
+              setRecallAnchor(pendingAnchor)
               setRecallRevealed(false)
               setDoubtCtx(null)
+              setPendingAnchor(null)
               setSelectionRect(null)
               window.getSelection()?.removeAllRanges()
             }}
@@ -920,8 +918,10 @@ function ReaderWorkspace() {
                   setStudyItems((prev) => [missed, ...prev])
                 }
               }}
+              onRetry={() => setRecallRevealed(false)}
               onClose={() => {
                 setRecallCtx(null)
+                setRecallAnchor(null)
                 setRecallRevealed(false)
               }}
             />

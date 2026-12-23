@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as NoteRouteImport } from './routes/note'
-import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as NoteNoteIdRouteImport } from './routes/note.$noteId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -30,11 +29,6 @@ const NoteRoute = NoteRouteImport.update({
   path: '/note',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsRoute = SettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const NoteNoteIdRoute = NoteNoteIdRouteImport.update({
   id: '/$noteId',
   path: '/$noteId',
@@ -45,14 +39,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
   '/note': typeof NoteRouteWithChildren
-  '/settings': typeof SettingsRoute
   '/note/$noteId': typeof NoteNoteIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
   '/note': typeof NoteRouteWithChildren
-  '/settings': typeof SettingsRoute
   '/note/$noteId': typeof NoteNoteIdRoute
 }
 export interface FileRoutesById {
@@ -60,22 +52,20 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
   '/note': typeof NoteRouteWithChildren
-  '/settings': typeof SettingsRoute
   '/note/$noteId': typeof NoteNoteIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/home' | '/note' | '/settings' | '/note/$noteId'
+  fullPaths: '/' | '/home' | '/note' | '/note/$noteId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/home' | '/note' | '/settings' | '/note/$noteId'
-  id: '__root__' | '/' | '/home' | '/note' | '/settings' | '/note/$noteId'
+  to: '/' | '/home' | '/note' | '/note/$noteId'
+  id: '__root__' | '/' | '/home' | '/note' | '/note/$noteId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HomeRoute: typeof HomeRoute
   NoteRoute: typeof NoteRouteWithChildren
-  SettingsRoute: typeof SettingsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,13 +89,6 @@ declare module '@tanstack/react-router' {
       path: '/note'
       fullPath: '/note'
       preLoaderRoute: typeof NoteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings': {
-      id: '/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/note/$noteId': {
@@ -132,7 +115,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HomeRoute: HomeRoute,
   NoteRoute: NoteRouteWithChildren,
-  SettingsRoute: SettingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,94 +1,40 @@
 # Ospre
 
-Ospre is a local-first, reading-first Markdown study app. It turns standard `.md` notes into a focused reader with on-the-spot active recall, highlights, bookmarks, local search, and mock tests. Your Markdown source stays untouched unless you explicitly edit it.
-
-## Why Ospre
-
-Most study tools treat notes as raw material for a cloud service. Ospre treats the Markdown file as the source of truth and keeps the study layer local:
-
-- Read standard Markdown with YAML frontmatter.
-- Select any passage and choose `Read`, `Doubt`, `Recall`, or `Highlight`.
-- Store highlights, doubts, recall attempts, bookmarks, and search state locally.
-- Never mutate the original `.md` during reading, highlighting, bookmarking, or recall.
-- Work offline after the app loads.
+A local-first active-recall Markdown reader. Import or paste your study notes, highlight passages with W3C Web Annotation anchoring, place color-coded margin bookmarks, blur phrases in place for Recall (write, speak, or scan with local OCR), and interact with embedded study blocks — all stored privately in your browser.
 
 ## Features
 
-- **Markdown reader**: one-pass `marked` rendering, `DOMPurify` sanitization, frontmatter parsing, hierarchical outline, find-in-note, focus/dim mode, and reader font scaling.
-- **Selection actions**: a floating `Read · Doubt · Recall · Highlight` bar with a mobile-friendly context flow.
-- **Doubt capture**: surrounding sentence, nearby bold terms, and current heading are resolved automatically.
-- **Active recall**: mask a selected phrase, answer with text, speech, or scanned OCR text, check confidence, and review feedback.
-- **Bookmarks**: up to seven color-coded, text-anchored bookmarks per note, with a draggable margin handle and drawer controls.
-- **Local search**: SQLite `FTS5` full-text search across note titles, metadata, and bodies.
-- **Mock tests**: generate practice questions outside the reader, answer in multiple input modes, and link results back to source passages.
-- **Local storage**: SQLite WASM with OPFS, plus IndexedDB/memory fallback. Optional AI, OCR, and embedding integrations sit behind interfaces and environment flags.
-- **Dark reading theme**: quiet slate surfaces, serif prose, and accessible contrast by default.
+- **Local-First Library (`/home`)**: Import `.md` files or paste Markdown directly, filter by subject or tag, and search across notes. Notes, highlights, bookmarks, and recall logs stay in the browser (SQLite WASM / local fallback).
+- **Eye-Calming Reader (`/note/$noteId`)**: Soft dark slate palette with customizable font scale, Focus/Dim mode, section outline sidebar, and global search (`Cmd/Ctrl + K`).
+- **W3C Web Annotation Highlighting**: Built on `dom-anchor-text-position` and `dom-anchor-text-quote` (`diff-match-patch` fallback) for exact multi-line, multi-bullet, heading, inline-formatted, and duplicate-word highlights without mutating your Markdown source.
+- **Draggable Margin Bookmarks**: Up to 7 color-coded ribbon bookmarks that anchor to text blocks and work smoothly on both desktop and mobile touch.
+- **In-Place Active Recall**: Select any phrase and choose **Recall** to blur it directly inside the note while answering via **Write**, **Speak** (Web Speech API), or **Scan** (local Tesseract.js OCR). Includes progressive hints, confidence rating, matched/missed keyword pills, FSRS review scheduling, and instant retry.
+- **Clickable Frontmatter Definitions**: Define key terms in YAML frontmatter under `definitions:` to wrap them as clickable dotted-underline terms with an inline definition popover.
+- **Rich Markdown Rendering**:
+  - Inline **Mermaid** diagrams (lazy-loaded with the eye-calming slate theme).
+  - Properly formatted external links (open in new tab) and lazy-loaded **URL images** with captions.
+  - Auto-scrolling GFM tables and fenced code blocks.
+  - Interactive & static study blocks: `mcq`, `mcq-static`, `qna`, `qna-static`, `tf` / `truefalse`, `tf-static`, and `flashcard`.
+- **Read Aloud**: Listen to any selected passage using browser text-to-speech.
+- **AI Note Prompt**: Built-in copyable prompt (`NOTE_AI_PROMPT`) tailored to Ospre's supported Markdown and study block formats.
 
 ## Tech Stack
 
-- React 19, TanStack Start, TanStack Router
-- Vite 8, TypeScript 7, Tailwind CSS 4
-- SQLite WASM, `ts-fsrs`, `marked`, `DOMPurify`, `yaml`
-- `motion` for UI transitions
-- `tesseract.js` for local OCR
-- Cloudflare Workers for the production runtime
+- **Framework**: TanStack Start / TanStack Router, React 19, Vite 8
+- **Styling**: Tailwind CSS v4, Motion
+- **Markdown**: `marked`, `dompurify`, `yaml`, `mermaid`
+- **Highlighting**: `dom-anchor-text-position`, `dom-anchor-text-quote`
+- **Storage & Search**: `@sqlite.org/sqlite-wasm` (OPFS worker + local fallback)
+- **Active Recall**: `ts-fsrs`, Web Speech API, `tesseract.js`
+- **Deployment**: Cloudflare Workers (`cf deploy`)
 
-## Getting Started
-
-Requirements: Node.js, `pnpm`, and a modern browser with OPFS and Web Speech API support.
+## Development
 
 ```bash
 pnpm install
-pnpm dev
+pnpm dev          # Start dev server on http://localhost:3000
+pnpm typecheck    # Run TypeScript check
+pnpm test         # Run Vitest unit tests
+pnpm build        # Build for production
+pnpm deploy       # Build and deploy to Cloudflare Workers
 ```
-
-The app runs at `http://localhost:3000`.
-
-## Scripts
-
-| Command | Purpose |
-| --- | --- |
-| `pnpm dev` | Start the Vite dev server on port 3000 |
-| `pnpm build` | Build the production client and worker bundles |
-| `pnpm preview` | Preview the production build |
-| `pnpm typecheck` | Run `tsc --noEmit` |
-| `pnpm test` | Run the Vitest suite once |
-| `pnpm test:watch` | Run Vitest in watch mode |
-| `pnpm deploy:dry` | Build and validate a Cloudflare deploy without uploading |
-| `pnpm deploy` | Build and deploy to Cloudflare |
-| `pnpm cf-typegen` | Generate Cloudflare worker types |
-
-## Deployment
-
-The app deploys to Cloudflare Workers with the `cf` CLI. Authentication is required before deploying:
-
-```bash
-pnpm exec cf auth login
-pnpm deploy
-```
-
-For CI, set `CLOUDFLARE_API_TOKEN` instead of logging in interactively. The worker name and compatibility settings live in `cloudflare.config.ts`.
-
-The production URL is `https://ospre.codesbysuman.workers.dev/`.
-
-## Privacy
-
-- Notes, highlights, bookmarks, doubts, and recall history are stored in the browser.
-- The reader does not upload note content to a server.
-- Optional AI/OCR features are local by default; any proxied integration must be explicitly configured.
-- App routes and private note pages are marked `noindex`.
-
-## Project Layout
-
-```text
-src/
-  components/    UI for reader, drawer, recall, search, and app shell
-  core/          Markdown, storage, search, context resolution, SEO, and study logic
-  routes/        TanStack Start routes
-  styles/        Theme tokens and prose styles
-public/          Static SEO, icon, manifest, and sitemap assets
-tests/           Vitest unit and integration tests
-spec/            Capability map and supporting specs
-```
-
-See [SPEC.md](SPEC.md) and [prd.md](prd.md) for the full product and engineering specification.

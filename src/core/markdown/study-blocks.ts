@@ -1,5 +1,6 @@
 export interface McqBlock {
   kind: 'mcq'
+  mode: 'interactive' | 'static'
   question: string
   options: Array<{ key: string; text: string }>
   answer: string
@@ -14,11 +15,20 @@ export interface FlashcardBlock {
 
 export interface QnaBlock {
   kind: 'qna'
+  mode: 'interactive' | 'static'
   question: string
   answer: string
 }
 
-export type StudyBlock = McqBlock | FlashcardBlock | QnaBlock
+export interface TrueFalseBlock {
+  kind: 'tf'
+  mode: 'interactive' | 'static'
+  statement: string
+  answer: 'true' | 'false'
+  explanation: string
+}
+
+export type StudyBlock = McqBlock | FlashcardBlock | QnaBlock | TrueFalseBlock
 
 export function parseStudyBlock(lang: string, raw: string): StudyBlock | null {
   const kind = lang.trim().toLowerCase()
@@ -27,14 +37,16 @@ export function parseStudyBlock(lang: string, raw: string): StudyBlock | null {
     .map((l) => l.trim())
     .filter(Boolean)
 
-  if (kind === 'mcq') {
+  if (kind === 'mcq' || kind === 'mcq-static') {
     let question = ''
     const options: Array<{ key: string; text: string }> = []
     let answer = ''
     let explanation = ''
+    let mode: 'interactive' | 'static' = kind === 'mcq-static' ? 'static' : 'interactive'
 
     for (const line of lines) {
-      if (/^Q:\s*/i.test(line)) question = line.replace(/^Q:\s*/i, '').trim()
+      if (/^Mode:\s*static/i.test(line)) mode = 'static'
+      else if (/^Q:\s*/i.test(line)) question = line.replace(/^Q:\s*/i, '').trim()
       else if (/^([A-D])[).]\s*/i.test(line)) {
         const m = line.match(/^([A-D])[).]\s*(.+)$/i)
         if (m) options.push({ key: m[1].toUpperCase(), text: m[2].trim() })
@@ -46,7 +58,7 @@ export function parseStudyBlock(lang: string, raw: string): StudyBlock | null {
     }
 
     if (!question || options.length < 2 || !answer) return null
-    return { kind: 'mcq', question, options, answer, explanation }
+    return { kind: 'mcq', mode, question, options, answer, explanation }
   }
 
   if (kind === 'flashcard') {
@@ -60,15 +72,37 @@ export function parseStudyBlock(lang: string, raw: string): StudyBlock | null {
     return { kind: 'flashcard', front, back }
   }
 
-  if (kind === 'qna') {
+  if (kind === 'qna' || kind === 'qna-static') {
     let question = ''
     let answer = ''
+    let mode: 'interactive' | 'static' = kind === 'qna-static' ? 'static' : 'interactive'
     for (const line of lines) {
-      if (/^Q:\s*/i.test(line)) question = line.replace(/^Q:\s*/i, '').trim()
+      if (/^Mode:\s*static/i.test(line)) mode = 'static'
+      else if (/^Q:\s*/i.test(line)) question = line.replace(/^Q:\s*/i, '').trim()
       else if (/^A:\s*/i.test(line)) answer = line.replace(/^A:\s*/i, '').trim()
     }
     if (!question || !answer) return null
-    return { kind: 'qna', question, answer }
+    return { kind: 'qna', mode, question, answer }
+  }
+
+  if (kind === 'tf' || kind === 'truefalse' || kind === 'tf-static') {
+    let statement = ''
+    let answer: 'true' | 'false' | '' = ''
+    let explanation = ''
+    let mode: 'interactive' | 'static' = kind === 'tf-static' ? 'static' : 'interactive'
+    for (const line of lines) {
+      if (/^Mode:\s*static/i.test(line)) mode = 'static'
+      else if (/^(Q|S|Statement):\s*/i.test(line)) statement = line.replace(/^(Q|S|Statement):\s*/i, '').trim()
+      else if (/^(A|Answer):\s*/i.test(line)) {
+        const val = line.replace(/^(A|Answer):\s*/i, '').trim().toLowerCase()
+        if (val.startsWith('t')) answer = 'true'
+        else if (val.startsWith('f')) answer = 'false'
+      } else if (/^Explanation:\s*/i.test(line)) {
+        explanation = line.replace(/^Explanation:\s*/i, '').trim()
+      }
+    }
+    if (!statement || !answer) return null
+    return { kind: 'tf', mode, statement, answer, explanation }
   }
 
   return null
@@ -76,7 +110,7 @@ export function parseStudyBlock(lang: string, raw: string): StudyBlock | null {
 
 export function extractStudyBlocksFromMarkdown(rawMd: string): StudyBlock[] {
   const blocks: StudyBlock[] = []
-  const fenceRe = /```(mcq|flashcard|qna)\r?\n([\s\S]*?)```/gi
+  const fenceRe = /```(mcq-static|mcq|flashcard|qna-static|qna|tf-static|tf|truefalse)\r?\n([\s\S]*?)```/gi
   let match: RegExpExecArray | null
   while ((match = fenceRe.exec(rawMd)) !== null) {
     const parsed = parseStudyBlock(match[1], match[2])

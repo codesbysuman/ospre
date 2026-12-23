@@ -1,15 +1,12 @@
 import { useEffect, useRef } from 'react'
 import type { FrontmatterDoubt } from '~/core/markdown/frontmatter'
+import {
+  resolveHighlightRange,
+  wrapRangeWithClass,
+  wrapRangeWithHighlight,
+  type HighlightAnchor,
+} from '~/core/highlights/anchor'
 import type { HighlightRecord } from '~/core/storage/types'
-
-export interface CustomSelectionPayload {
-  text: string
-  rect: { top: number; bottom: number; left: number; width: number }
-  blockText: string
-  startOffset: number
-  endOffset: number
-  boldTerms: string[]
-}
 
 interface MarkdownViewProps {
   html: string
@@ -17,11 +14,11 @@ interface MarkdownViewProps {
   activeSearchQuery: string
   activeMatchIndex: number
   blurredRecallText?: string | null
+  blurredRecallAnchor?: HighlightAnchor | null
   highlights: HighlightRecord[]
   frontmatterDoubts: FrontmatterDoubt[]
   onMatchCountChange: (count: number) => void
   onPointerUp: () => void
-  onCustomSelection?: (payload: CustomSelectionPayload | null) => void
   onClickDoubtTerm: (doubt: FrontmatterDoubt, enclosingSentence: string) => void
   onDragStartText: (text: string) => void
   onDragEndText: () => void
@@ -98,66 +95,7 @@ function wrapTextMatches(
   return created
 }
 
-/**
- * Cross-node highlighter: matches phrases even when they span across <strong>,
- * <em>, <code>, <a>, or clickable doubt-term <button> elements.
- */
-function wrapCrossNodeHighlight(root: HTMLElement, hl: HighlightRecord): void {
-  const q = hl.exactText.replace(/\s+/g, ' ').trim()
-  if (!q) return
-  const lowerQ = q.toLowerCase()
-
-  const blocks = root.querySelectorAll('p, li, blockquote, td, th, h1, h2, h3, h4')
-  for (const block of blocks) {
-    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
-    const segments: Array<{ node: Text; start: number; end: number }> = []
-    let full = ''
-    let node: Node | null
-
-    while ((node = walker.nextNode())) {
-      const text = node.textContent ?? ''
-      if (!text) continue
-      segments.push({ node: node as Text, start: full.length, end: full.length + text.length })
-      full += text
-    }
-
-    const lowerFull = full.toLowerCase()
-    const matchIdx = lowerFull.indexOf(lowerQ)
-    if (matchIdx === -1) continue
-
-    const matchEnd = matchIdx + q.length
-    // Wrap intersecting slices in reverse order so earlier offsets stay valid
-    const overlapping = segments.filter((s) => s.end > matchIdx && s.start < matchEnd).reverse()
-
-    for (const seg of overlapping) {
-      const localStart = Math.max(0, matchIdx - seg.start)
-      const localEnd = Math.min(seg.node.length, matchEnd - seg.start)
-      if (localEnd <= localStart) continue
-
-      const range = document.createRange()
-      range.setStart(seg.node, localStart)
-      range.setEnd(seg.node, localEnd)
-
-      const mark = document.createElement('mark')
-      mark.className = 'ospre-user-highlight'
-      mark.dataset.highlightId = hl.id
-      mark.style.backgroundColor = `${hl.color}38`
-      mark.style.borderBottom = `2px solid ${hl.color}`
-      mark.style.color = 'var(--text-primary)'
-      mark.style.borderRadius = '0.18rem'
-      mark.style.padding = '0 0.08em'
-
-      try {
-        range.surroundContents(mark)
-      } catch {
-        // Fallback if a slice couldn't be surrounded cleanly
-        const frag = range.extractContents()
-        mark.appendChild(frag)
-        range.insertNode(mark)
-      }
-    }
-  }
-}
+// W3C Web Annotation anchoring now lives in ~/core/highlights/anchor.ts
 
 export function MarkdownView({
   html,
@@ -165,11 +103,11 @@ export function MarkdownView({
   activeSearchQuery,
   activeMatchIndex,
   blurredRecallText,
+  blurredRecallAnchor,
   highlights,
   frontmatterDoubts,
   onMatchCountChange,
   onPointerUp,
-  onCustomSelection,
   onClickDoubtTerm,
   onDragStartText,
   onDragEndText,
@@ -201,13 +139,30 @@ export function MarkdownView({
       )
     }
 
-    // 2. User highlights across any inline elements (including bold, code, doubt terms)
-    for (const hl of highlights) {
-      wrapCrossNodeHighlight(el, hl)
+    // 2. Resolve & apply all user highlights using W3C TextPosition/TextQuote anchors
+    // (oldest-first so DOM text-node positions stay deterministic; overlaps are safe)
+    const orderedHighlights = [...highlights].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    for (const hl of orderedHighlights) {
+      const range = resolveHighlightRange(el, hl)
+      if (range) wrapRangeWithHighlight(range, hl)
     }
 
-    // 2b. Blur active recall text in place while the recall modal is open
-    if (blurredRecallText && blurredRecallText.trim()) {
+    // 2b. Blur active recall text in place using W3C Range anchoring (works across bold/links/multi-line)
+    if (blurredRecallAnchor) {
+      const range = resolveHighlightRange(el, {
+        id: 'recall-mask',
+        noteId: '',
+        exactText: blurredRecallAnchor.exactText,
+        heading: '',
+        color: '',
+        startOffset: blurredRecallAnchor.startOffset,
+        endOffset: blurredRecallAnchor.endOffset,
+        prefix: blurredRecallAnchor.prefix,
+        suffix: blurredRecallAnchor.suffix,
+        createdAt: '',
+      })
+      if (range) wrapRangeWithClass(range, 'ospre-recall-mask')
+    } else if (blurredRecallText && blurredRecallText.trim()) {
       wrapTextMatches(el, blurredRecallText, 'mark', 'ospre-recall-mask')
     }
 
@@ -224,7 +179,17 @@ export function MarkdownView({
         if (cancelled) return
         mermaid.initialize({
           startOnLoad: false,
-          theme: 'dark',
+          theme: 'base',
+          themeVariables: {
+            background: '#21252b',
+            primaryColor: '#2b303a',
+            primaryTextColor: '#d6dbe2',
+            primaryBorderColor: '#3e4654',
+            lineColor: '#7eb2cc',
+            secondaryColor: '#282d35',
+            tertiaryColor: '#1a1d21',
+            fontFamily: '"Instrument Sans", system-ui, sans-serif',
+          },
           securityLevel: 'strict',
         })
         for (let i = 0; i < mermaidNodes.length; i++) {
@@ -243,7 +208,7 @@ export function MarkdownView({
         cancelled = true
       }
     }
-  }, [html, activeSearchQuery, blurredRecallText, highlights, frontmatterDoubts, articleRef, onMatchCountChange])
+  }, [html, activeSearchQuery, blurredRecallText, blurredRecallAnchor, highlights, frontmatterDoubts, articleRef, onMatchCountChange])
 
   // Move active search highlight & scroll into view
   useEffect(() => {
@@ -296,6 +261,27 @@ export function MarkdownView({
       return
     }
 
+    // Interactive True/False option click
+    const tfOpt = target.closest('button[data-tf-opt]') as HTMLElement | null
+    if (tfOpt) {
+      const widget = tfOpt.closest('.ospre-study-widget')
+      if (!widget) return
+      const chosen = tfOpt.dataset.tfOpt
+      const answer = tfOpt.dataset.answer
+      widget.querySelectorAll('button[data-tf-opt]').forEach((b) => {
+        const el = b as HTMLElement
+        const key = el.dataset.tfOpt
+        el.style.borderColor =
+          key === answer
+            ? 'var(--hl-recall-sure)'
+            : key === chosen
+              ? 'var(--hl-recall-miss)'
+              : 'var(--border-subtle)'
+      })
+      widget.querySelector('.ospre-tf-exp')?.classList.remove('hidden')
+      return
+    }
+
     // Interactive Flashcard / Q&A toggle
     const fcBtn = target.closest('button[data-fc-toggle], button[data-qna-toggle]') as HTMLElement | null
     if (fcBtn) {
@@ -314,68 +300,8 @@ export function MarkdownView({
     onClickDoubtTerm(doubt, blockText)
   }
 
-  const getWordAtPoint = (clientX: number, clientY: number) => {
-    const doc = document as Document & {
-      caretRangeFromPoint?: (x: number, y: number) => Range | null
-      caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null
-    }
-    let node: Node | null = null
-    let offset = 0
-    if (doc.caretRangeFromPoint) {
-      const r = doc.caretRangeFromPoint(clientX, clientY)
-      if (r) {
-        node = r.startContainer
-        offset = r.startOffset
-      }
-    } else if (doc.caretPositionFromPoint) {
-      const p = doc.caretPositionFromPoint(clientX, clientY)
-      if (p) {
-        node = p.offsetNode
-        offset = p.offset
-      }
-    }
-    if (!node || node.nodeType !== Node.TEXT_NODE) return null
-    const text = node.textContent ?? ''
-    if (!text.trim()) return null
-
-    let start = Math.max(0, Math.min(offset, text.length))
-    let end = start
-    while (start > 0 && /\S/.test(text[start - 1])) start--
-    while (end < text.length && /\S/.test(text[end])) end++
-    const word = text.slice(start, end).trim()
-    if (!word) return null
-
-    const range = document.createRange()
-    range.setStart(node, start)
-    range.setEnd(node, end)
-    const rect = range.getBoundingClientRect()
-    const container =
-      (node.parentElement)?.closest('p, li, blockquote, td, h1, h2, h3') ?? articleRef.current
-    const blockText = container?.textContent ?? word
-    const boldTerms = Array.from(container?.querySelectorAll('strong') ?? [])
-      .map((el) => el.textContent?.trim() ?? '')
-      .filter(Boolean)
-
-    return {
-      text: word,
-      rect: { top: rect.top, bottom: rect.bottom, left: rect.left, width: rect.width },
-      blockText,
-      startOffset: Math.max(0, blockText.indexOf(word)),
-      endOffset: Math.max(0, blockText.indexOf(word)) + word.length,
-      boldTerms,
-    }
-  }
-
-  const handleContextMenu = (e: React.MouseEvent<HTMLElement>) => {
+  const handleContextMenu = () => {
     if (!window.matchMedia('(pointer: coarse)').matches) return
-    e.preventDefault()
-    if (onCustomSelection) {
-      const hit = getWordAtPoint(e.clientX, e.clientY)
-      if (hit) {
-        onCustomSelection(hit)
-        return
-      }
-    }
     onPointerUp()
   }
 

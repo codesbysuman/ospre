@@ -102,7 +102,7 @@ export function DoubtPopover({
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold text-accent">Definition</span>
             <span className="rounded bg-canvas/70 px-1.5 py-0.5 text-[10px] text-text-secondary">
-              From note frontmatter
+              From this note
             </span>
           </div>
           <p className="text-xs leading-relaxed text-text-primary">

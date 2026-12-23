@@ -186,10 +186,12 @@ export function BookmarksTab({
       </div>
 
       {visible.length === 0 ? (
-        <div className="rounded border border-dashed border-border-subtle px-3 py-5 text-center text-xs text-text-muted">
-          <Bookmark className="mx-auto mb-1.5 h-4 w-4 text-text-muted" aria-hidden="true" />
-          <p>Nothing saved yet.</p>
-          <p className="mt-1 text-[11px]">Highlight text or save a doubt while reading.</p>
+        <div className="rounded-md border border-dashed border-border-subtle px-3 py-6 text-center text-xs text-text-muted">
+          <Bookmark className="mx-auto mb-2 h-4 w-4 text-accent/70" aria-hidden="true" />
+          <p className="font-medium text-text-secondary">Nothing saved yet</p>
+          <p className="mt-1 text-[11px] leading-relaxed">
+            Select any text in your note to highlight it or practice with Recall.
+          </p>
         </div>
       ) : (
         <ul role="list" className="space-y-1.5">

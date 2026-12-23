@@ -40,13 +40,13 @@ const FEATURES = [
   },
   {
     icon: ClipboardCheck,
-    title: 'Turn notes into tests',
-    description: 'Practice with multiple-choice questions, short answers, and flashcards, and revisit the spots that need more work.',
+    title: 'Interactive study blocks',
+    description: 'Embed clickable or static MCQ, Q&A, True/False, and flashcard blocks directly inside your notes.',
   },
   {
     icon: MessageCircleQuestion,
-    title: 'Clear up doubts quickly',
-    description: 'Get a clear explanation for a tricky word or sentence without leaving your note.',
+    title: 'Clickable definitions',
+    description: 'Add key term definitions in Markdown frontmatter so they become clickable right inside your note.',
   },
   {
     icon: Volume2,
@@ -64,12 +64,12 @@ const STEPS = [
   {
     title: 'Read with tools that stick',
     description:
-      'Use highlights, up to seven color-coded bookmarks, focus mode, search, text-to-speech, and built-in doubt checks.',
+      'Use highlights, up to seven color-coded bookmarks, focus mode, search, text-to-speech, and clickable frontmatter definitions.',
   },
   {
     title: 'Practice and remember',
     description:
-      'Turn notes into tests, retry weak spots, and schedule review with spaced repetition—all without changing your source file.',
+      'Blur key phrases in place with Recall, answer inline MCQ/Q&A/True-False/flashcard blocks, and schedule review with spaced repetition—all without changing your source file.',
   },
 ]
 
@@ -90,9 +90,9 @@ const FAQ = [
       'Select key terms or passages to hide them with Recall, mark whether you were sure, shaky, or guessing, and review missed ideas later from your weak spots.',
   },
   {
-    question: 'Can I turn notes into practice tests?',
+    question: 'Can I include practice questions inside my notes?',
     answer:
-      'Yes. Create multiple-choice, short-answer, and flashcard questions manually or from your notes, then practice in Mock Tests outside the reader.',
+      'Yes. Embed interactive or static MCQ, Q&A, True/False, and flashcard fenced blocks directly inside any Markdown note.',
   },
   {
     question: 'Is Ospre free to use?',

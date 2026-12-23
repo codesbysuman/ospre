@@ -142,7 +142,7 @@ export function scoreRecallAttempt(
   } else if (verdict === 'partial') {
     feedback = `Partial recall — you hit ${matched.length} of ${targets.length} key terms. Review: ${missing.join(', ')}.`
   } else if (isHighConfidenceError) {
-    feedback = 'High-confidence miss flagged for Weak Spots. Re-anchor this passage carefully.'
+    feedback = 'You felt sure, so this one is worth a quick second try.'
   } else {
     feedback = missing.length > 0
       ? `Missed key terms: ${missing.join(', ')}. Try checking the hint or sentence context.`
