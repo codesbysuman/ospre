@@ -1,38 +1,37 @@
 ---
 name: ospre-notes
-description: Write top-notch, exam-ready Markdown study notes tailored to Ospre's exact rendering, highlighting, in-place Recall, clickable definitions, Mermaid diagrams, URL images, and interactive/static study widgets.
+description: Write clear, well-structured Markdown study notes tailored to Ospre's rendering, in-place Recall, clickable definitions, Mermaid diagrams, URL images, and interactive or static study blocks.
 ---
 
 # Ospre Study Notes Skill
 
-Use this skill whenever asked to write, rewrite, or improve a study note for **Ospre** (a local-first active-recall Markdown reader). Every rule below maps directly to how Ospre parses and renders Markdown so the student gets the best reading, recall, and review experience.
+Use this skill when writing, structuring, or improving Markdown notes for **Ospre** (a local-first active-recall reader). Adapt depth, length, and widgets to match the user's topic and source material.
 
-## 1. Before You Write (Research & Accuracy)
+## 1. Grounding & Accuracy
 
-1. Research the topic using authoritative, current sources (peer-reviewed papers, official documentation, standard textbooks, or university course notes).
-2. Cross-check key definitions, formulas, mechanisms, numbers, and acronyms across at least 2 independent sources. Never invent facts, stats, or URLs.
-3. Put the primary source in frontmatter `source:` and end the note with a `## Sources` section containing real, clickable links (`[Title](https://...)`).
-4. If a concept is debated or uncertain, say so explicitly.
+- **When the user provides material** (lecture slides, text, code, or a rough draft): stay faithful to their content and only supplement or verify details where helpful.
+- **When writing from a topic prompt**: verify key facts, formulas, and mechanisms from authoritative sources when available. If a point is uncertain or debated, note it clearly.
+- Include a `## Sources` section with real, clickable Markdown links (`[Title](https://...)`) whenever external sources were used.
 
-## 2. How Each Feature Appears to the Student
+## 2. How Ospre Renders Your Markdown
 
-| What you write in Markdown | What happens inside Ospre |
+| Markdown feature | How it appears in Ospre |
 | :--- | :--- |
-| YAML frontmatter (`subject`, `topic`, `tags`, `source`) | Organizes the note in the Library and displays subject/tag pills at the top of the reader. |
-| `definitions:` entries in YAML frontmatter | Every matching word/phrase in the body gets a **dotted underline**. Clicking it opens the **Definition** panel (bottom sheet on mobile, floating card on desktop) with your explanation. |
-| `#`, `##`, `###` headings | Builds the clickable **Index** navigation outline (only levels 1–3 are indexed; avoid `####`–`######`). HTML entities and `#` markers are cleaned automatically. |
-| Short, self-contained paragraphs & lists | Makes **in-place Recall** work cleanly: when a student selects a phrase and clicks **Recall**, Ospre blurs that exact phrase in place inside the note while they answer by writing, speaking, or scanning. |
-| `**bold key terms**` | Rendered as crisp, eye-calming emphasis (no harsh yellow box) so key terms stand out gently. |
-| GFM tables (`| Col | Col |`) | Automatically wrapped in a thin-scrollbar horizontal scroll container on mobile. |
-| Fenced code blocks | Automatically wrapped in a horizontal scroll container; syntax text is preserved verbatim. |
-| ````mermaid```` fenced blocks | Lazy-loaded and rendered inline as SVG diagrams themed to Ospre's soft dark slate palette. |
-| `![Caption](https://direct-image-url)` | Rendered centered, lazy-loaded (`loading="lazy"`, `referrerpolicy="no-referrer"`), max height `70svh`, with the alt text shown as a subtle caption underneath. |
-| External links (`[Label](https://...)`) | Styled with a solid underline and automatically open in a new tab safely (`target="_blank" rel="noopener noreferrer"`). |
-| `mcq` / `qna` / `tf` / `flashcard` blocks | Rendered as formatted cards inside the note. **Inline Markdown** (`**bold**`, `*italic*`, `` `code` ``) works inside questions, options, answers, and explanations. |
+| YAML frontmatter (`title`, `subject`, `topic`, `tags`, `source`) | Organizes notes in the Library and shows subject/tag pills above the note. |
+| `definitions:` in YAML frontmatter | Matching terms in the body get a dotted underline; tapping opens a **Definition** popup. |
+| `#`, `##`, `###` headings | Builds the clickable **Index** outline (levels 1–3 are indexed). |
+| Clear, self-contained phrasing | Makes **in-place Recall** smooth when a student selects and blurs a key phrase. |
+| `**bold**` | Crisp emphasis for key terms in body prose. |
+| GFM tables (`\| Col \| Col \|`) | Auto-wrapped in horizontal scroll containers on mobile. |
+| Fenced code blocks | Preserved verbatim in horizontal scroll containers. |
+| ````mermaid```` blocks | Rendered inline as dark-slate SVG diagrams. |
+| `![Caption](https://image-url)` | Centered, lazy-loaded image with the alt text shown as a caption underneath. |
+| Links (`[Text](https://...)`) | Underlined links that open safely in a new tab. |
+| `mcq`, `qna`, `tf`, `flashcard` blocks | Rendered as styled study cards; inline Markdown (`**bold**`, `*italic*`, `` `code` ``) works inside every field. |
 
-## 3. Required YAML Frontmatter
+## 3. YAML Frontmatter
 
-Start the file with exact YAML frontmatter (no extra wrapper code fence around the whole document):
+Start the note with YAML frontmatter (output the Markdown document directly):
 
 ```yaml
 ---
@@ -40,39 +39,31 @@ id: unique-kebab-id
 title: Clear Human Title
 subject: Subject Name
 topic: Chapter or Topic Name
-tags: [3-6, lowercase, tags]
+tags: [relevant, lowercase, tags]
 source: Primary source name or URL
 definitions:
-  - term: Key Term 1
-    answer: 1-2 sentence explanation focused on function, cause, or contrast.
-  - term: Key Term 2
-    answer: 1-2 sentence explanation anchored to this topic.
+  - term: Key Term
+    answer: Concise explanation focused on meaning, role, or contrast.
 ---
 ```
 
-Rules:
-- Use `definitions:` **only** (never `doubts:`).
-- Include **5–10** high-yield terms students commonly confuse.
-- Every `term` must appear **verbatim (case-insensitive)** in the note body so Ospre makes it clickable.
-- Explain **why/how/contrast**, not just a dictionary synonym.
+Notes:
+- Include `definitions:` for any terms worth a quick inline popup (skip or keep brief for short notes).
+- Write each `term` so it appears verbatim (case-insensitive) in the note body.
 
-## 4. Structure & Writing Style
+## 4. Writing Style & Structure
 
-- Use **one `#` H1** for the note title, **`##` H2** for major sections, and **`###` H3** for subtopics. Do **not** use H4–H6 for structure.
-- Write concise paragraphs (2–5 sentences) and scannable bullet lists.
-- Use `**bold**` selectively (1–3 high-yield terms per paragraph, never whole sentences).
-- On first use, expand acronyms: `**ATP** (adenosine triphosphate)`.
-- Include explicit definition, contrast (`Unlike X, Y...`), and cause → effect sentences.
-- Use `>` blockquotes for 1–2 high-yield rules, exam traps, or key distinctions.
-- Use inline `` `code` `` for formulas, symbols, ions, and identifiers (e.g. `` `H+` ``, `` `O(n log n)` ``).
-- Use `---` horizontal rules sparingly between major conceptual shifts.
-- Keep sentences natural and clear so **Read Aloud** sounds smooth.
-- **No raw HTML**, no custom tags, and no made-up syntax outside the blocks below.
+- Use **one `#` title**, **`##` for main sections**, and **`###` for subtopics** so the Index stays clean and scannable.
+- Keep paragraphs focused and readable, mixing short explanations, bullet lists, and tables as the topic suits.
+- Use `**bold**` selectively on genuinely important terms, and expand acronyms on first use (e.g. `**ATP** (adenosine triphosphate)`).
+- Use `>` blockquotes for key rules, takeaways, or common pitfalls.
+- Use inline `` `code` `` for formulas, symbols, and identifiers.
+- Stick to standard Markdown + the supported fenced blocks below so everything renders cleanly across devices.
 
-## 5. Diagrams & Images
+## 5. Diagrams & Images (When Helpful)
 
 ### Mermaid Diagrams
-Include at least one ````mermaid```` block whenever a process, cycle, hierarchy, or comparison benefits from a visual.
+Use ````mermaid```` when a flow, cycle, hierarchy, or comparison is clearer visually:
 
 ```mermaid
 flowchart LR
@@ -80,93 +71,54 @@ flowchart LR
   B --> C[Output]
 ```
 
-Keep labels short, quote labels containing parentheses/brackets (`id["Label (Detail)"]`), and avoid HTML tags inside labels.
+Keep node labels concise and quote labels containing parentheses or brackets (`id["Label (Detail)"]`).
 
 ### Images via URL
-Only include direct, working `https://` image URLs (never search-page links or guessed URLs):
+Only include verified, direct `https://` image URLs:
 
 ```markdown
 ![Short descriptive caption](https://example.com/diagram.png)
 ```
 
-## 6. Study Blocks (Interactive & Static)
+## 6. Study Blocks (Use Where Practice Helps)
 
-Always use these exact fenced blocks instead of plain-text Q&A/MCQs. Inline Markdown (`**bold**`, `*italic*`, `` `code` ``) is supported inside every field.
+Embed these fenced blocks inside relevant sections instead of plain-text Q&A/MCQs. Inline Markdown (`**bold**`, `*italic*`, `` `code` ``) is supported in all fields.
 
-- **Interactive mode (default)**: hides answers/feedback until the student clicks.
-- **Static mode**: use `-static` fence names (`mcq-static`, `qna-static`, `tf-static`) or add `Mode: static` inside the block so answers and explanations are **always visible** (ideal for worked examples).
+- **Interactive (default):** hides answers/feedback until clicked.
+- **Static:** use `-static` (`mcq-static`, `qna-static`, `tf-static`) or add `Mode: static` inside the block to keep answers **always visible** (great for worked examples).
 
-### MCQ (Interactive)
 ```mcq
 Q: Clear question stem?
-A) Plausible distractor
+A) Plausible option
 B) Correct answer
-C) Plausible distractor
-D) Plausible distractor
+C) Plausible option
+D) Plausible option
 Answer: B
-Explanation: Why B is right and why the strongest distractor is wrong.
+Explanation: Why B is right and why the other options miss the mark.
 ```
+*(2–4 options `A)`–`D)` are supported; `Answer:` takes the single letter.)*
 
-### MCQ (Static — Answer Always Shown)
-```mcq-static
-Q: Worked example question?
-A) Option A
-B) Correct option
-C) Option C
-D) Option D
-Answer: B
-Explanation: Concise reasoning always visible while reading.
-```
-
-### Q&A (Interactive — Click to Reveal)
 ```qna
 Q: Short-answer question?
-A: Essential key points in 1–2 sentences.
+A: Concise 1–2 sentence answer.
 ```
 
-### Q&A (Static — Answer Always Shown)
 ```qna-static
-Q: Key concept question?
-A: Clear, always-visible explanation formatted cleanly inside a card.
+Q: Worked-example or always-visible Q&A?
+A: Clear explanation shown immediately without clicking.
 ```
 
-### True / False (Interactive or `tf-static`)
 ```tf
 Statement: Clear true/false statement.
 Answer: True
-Explanation: Brief reason why it is true or false.
+Explanation: Brief reason why.
 ```
 
-### Flashcard (Flip to Reveal)
 ```flashcard
-Front: One concept, term, or prompt
+Front: Concept or prompt
 Back: Concise answer or definition
 ```
 
-Widget rules:
-- Keep exact labels (`Q:`, `Statement:`, `A)`, `Answer:`, `Explanation:`, `Front:`, `Back:`, `A:`).
-- Each field must start on its own line.
-- MCQs must have options `A)`–`D)`, one unambiguous `Answer:`, and a helpful `Explanation:`.
-- Mix static blocks (worked examples) and interactive blocks (self-testing) naturally across sections.
-
-## 7. Sources Section
-
-End every note with:
-
-```markdown
-## Sources
-- [Source title](https://full-url)
-- [Source title](https://full-url)
-- [Source title](https://full-url)
-```
-
-## 8. Final Quality Check
-
-Before outputting the note, verify:
-- [ ] Returned as **one clean Markdown document** (no surrounding commentary or wrapper fence).
-- [ ] Valid YAML frontmatter with `id`, `title`, `subject`, `topic`, `tags`, `source`, and 5–10 `definitions:`.
-- [ ] Every `definitions` term appears verbatim in the body text.
-- [ ] Only `#`–`###` headings used; clean scannable outline.
-- [ ] Selective `**bold**`, expanded acronyms, tables/blockquotes where helpful, smooth Read Aloud prose.
-- [ ] At least one valid ````mermaid```` diagram when visual flow helps, and only real verified image/source URLs.
-- [ ] Proper fenced study blocks (`mcq`, `mcq-static`, `qna`, `qna-static`, `tf`, `tf-static`, `flashcard`) with exact labels.
+Formatting tips:
+- Start each label (`Q:`, `Statement:`, `A)`, `Answer:`, `Explanation:`, `Front:`, `Back:`, `A:`, `Mode:`) on its own line.
+- Combine static blocks (worked examples) and interactive blocks (self-checks) naturally based on the note's length and purpose.
