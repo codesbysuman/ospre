@@ -15,7 +15,6 @@ import {
 } from './types'
 
 const LS_KEY = 'ospre-local-store-v1'
-const LEGACY_SAMPLE_NOTE_IDS = new Set(['bio-cell-04', 'study-retrieval-01'])
 
 interface StoreSnapshot {
   notes: NoteRecord[]
@@ -114,13 +113,6 @@ class OspreDbClient {
     const notes: NoteRecord[] = []
     for (const r of rows) {
       const id = String(r.id)
-      if (LEGACY_SAMPLE_NOTE_IDS.has(id)) {
-        for (const table of ['notes', 'notes_fts', 'bookmarks', 'highlights', 'study_items', 'recall_logs']) {
-          const key = table === 'notes' ? 'id' : 'note_id'
-          await this.execWorker(`DELETE FROM ${table} WHERE ${key} = ?`, [id])
-        }
-        continue
-      }
       notes.push({
         id,
         title: String(r.title),
@@ -183,12 +175,11 @@ class OspreDbClient {
       const raw = window.localStorage.getItem(LS_KEY)
       if (!raw) return
       const parsed = JSON.parse(raw) as Partial<StoreSnapshot>
-      const isLegacyNote = (id: string | undefined) => id !== undefined && LEGACY_SAMPLE_NOTE_IDS.has(id)
-      const notes = (Array.isArray(parsed.notes) ? parsed.notes : []).filter((n) => !isLegacyNote(n.id))
-      const bookmarks = (Array.isArray(parsed.bookmarks) ? parsed.bookmarks : []).filter((b) => !isLegacyNote(b.noteId))
-      const highlights = (Array.isArray(parsed.highlights) ? parsed.highlights : []).filter((h) => !isLegacyNote(h.noteId))
-      const studyItems = (Array.isArray(parsed.studyItems) ? parsed.studyItems : []).filter((i) => !isLegacyNote(i.noteId))
-      const recallLogs = (Array.isArray(parsed.recallLogs) ? parsed.recallLogs : []).filter((l) => !isLegacyNote(l.noteId))
+      const notes = Array.isArray(parsed.notes) ? parsed.notes : []
+      const bookmarks = Array.isArray(parsed.bookmarks) ? parsed.bookmarks : []
+      const highlights = Array.isArray(parsed.highlights) ? parsed.highlights : []
+      const studyItems = Array.isArray(parsed.studyItems) ? parsed.studyItems : []
+      const recallLogs = Array.isArray(parsed.recallLogs) ? parsed.recallLogs : []
       this.snapshot = {
         notes,
         bookmarks,
@@ -203,13 +194,6 @@ class OspreDbClient {
             }
           : { ...DEFAULT_READER_SETTINGS, colors: { ...DEFAULT_READER_SETTINGS.colors } },
       }
-      const removedSamples =
-        notes.length !== (parsed.notes?.length ?? 0) ||
-        bookmarks.length !== (parsed.bookmarks?.length ?? 0) ||
-        highlights.length !== (parsed.highlights?.length ?? 0) ||
-        studyItems.length !== (parsed.studyItems?.length ?? 0) ||
-        recallLogs.length !== (parsed.recallLogs?.length ?? 0)
-      if (removedSamples) this.persistLocalSnapshot()
     } catch {
       // Corrupt cache ignored gracefully
     }
@@ -290,6 +274,22 @@ class OspreDbClient {
     const target = this.snapshot.notes.find((n) => n.id === noteId)
     if (!target) return
     target.lastScrollAnchor = anchor
+    this.persistLocalSnapshot()
+  }
+
+  async deleteNote(noteId: string): Promise<void> {
+    await this.init()
+    this.snapshot.notes = this.snapshot.notes.filter((n) => n.id !== noteId)
+    this.snapshot.bookmarks = this.snapshot.bookmarks.filter((b) => b.noteId !== noteId)
+    this.snapshot.highlights = this.snapshot.highlights.filter((h) => h.noteId !== noteId)
+    this.snapshot.studyItems = this.snapshot.studyItems.filter((i) => i.noteId !== noteId)
+    this.snapshot.recallLogs = this.snapshot.recallLogs.filter((l) => l.noteId !== noteId)
+    if (this.worker) {
+      for (const table of ['notes', 'notes_fts', 'bookmarks', 'highlights', 'study_items', 'recall_logs']) {
+        const key = table === 'notes' ? 'id' : 'note_id'
+        await this.execWorker(`DELETE FROM ${table} WHERE ${key} = ?`, [noteId])
+      }
+    }
     this.persistLocalSnapshot()
   }
 

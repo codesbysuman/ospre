@@ -1,6 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import { motion } from 'motion/react'
-import { ArrowUpRight, HelpCircle, X } from 'lucide-react'
+import { ArrowUpRight, BookOpen, X } from 'lucide-react'
+import { useIsMobile } from '~/hooks/useIsMobile'
+import { BottomSheet } from '~/components/Drawer/BottomSheet'
 import type { ResolvedContext } from '~/core/context-resolver/resolver'
 import {
   analyzeDoubtInNote,
@@ -22,6 +24,8 @@ export function DoubtPopover({
   onJumpToHeading,
   onClose,
 }: DoubtPopoverProps) {
+  const isMobile = useIsMobile()
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -61,41 +65,40 @@ export function DoubtPopover({
     onClose()
   }
 
-  return (
-    <motion.div
-      data-ospre-selection-bar="true"
-      role="dialog"
-      aria-label="Doubt check"
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 8 }}
-      transition={{ duration: 0.18, ease: 'easeOut' }}
-      className="fixed inset-x-3 bottom-20 z-40 max-h-[70vh] overflow-y-auto rounded-lg border border-border-strong bg-surface p-4 shadow-2xl overscroll-contain sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[360px]"
-    >
-      <div className="mb-3 flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-accent">
-            <HelpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Quick Doubt</span>
+  const bodyContent = (
+    <>
+      {!isMobile && (
+        <div className="mb-3 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-accent">
+              <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Definition</span>
+            </div>
+            <div title={context.shortTitle} className="mt-0.5 truncate text-sm font-semibold text-text-primary">
+              {context.shortTitle}
+            </div>
+            {context.heading && (
+              <span className="mt-0.5 block text-[11px] text-text-muted">
+                From “{context.heading}”
+              </span>
+            )}
           </div>
-          <div className="mt-0.5 truncate text-sm font-semibold text-text-primary">
-            {context.shortTitle}
-          </div>
-          {context.heading && (
-            <span className="mt-0.5 block text-[11px] text-text-muted">
-              From “{context.heading}”
-            </span>
-          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close definition"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-text-muted hover:bg-surface-hover hover:text-text-primary"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close doubt panel"
-          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-text-muted hover:bg-surface-hover hover:text-text-primary"
-        >
-          <X className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </div>
+      )}
+
+      {isMobile && context.heading && (
+        <span className="mb-2.5 block text-[11px] text-text-muted">
+          From “{context.heading}”
+        </span>
+      )}
 
       {analysis.frontmatterMatch ? (
         <div className="rounded-md border border-accent/45 bg-(--accent-primary-muted) p-3">
@@ -161,7 +164,7 @@ export function DoubtPopover({
       )}
 
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-border-subtle pt-3">
-        <span className="min-w-0 truncate text-[11px] text-text-muted">“{context.selectedText}”</span>
+        <span title={context.selectedText} className="min-w-0 truncate text-[11px] text-text-muted">“{context.selectedText}”</span>
         <button
           type="button"
           onClick={onClose}
@@ -170,6 +173,34 @@ export function DoubtPopover({
           Close
         </button>
       </div>
+    </>
+  )
+
+  if (isMobile) {
+    return (
+      <BottomSheet
+        open
+        title={context.shortTitle}
+        ariaLabel="Definition"
+        onClose={onClose}
+      >
+        {bodyContent}
+      </BottomSheet>
+    )
+  }
+
+  return (
+    <motion.div
+      data-ospre-selection-bar="true"
+      role="dialog"
+      aria-label="Definition"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
+      className="fixed right-4 bottom-4 z-40 max-h-[70vh] w-[360px] overflow-y-auto rounded-lg border border-border-strong bg-surface p-4 shadow-2xl overscroll-contain"
+    >
+      {bodyContent}
     </motion.div>
   )
 }

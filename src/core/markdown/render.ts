@@ -54,6 +54,18 @@ export function sanitizeHtml(unsafeHtml: string): string {
   return fallbackSanitize(unsafeHtml)
 }
 
+function decodeHtmlEntities(val: string): string {
+  return val
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+}
+
 function escapeAttr(val: string): string {
   return val
     .replace(/&/g, '&amp;')
@@ -161,7 +173,10 @@ export function renderMarkdownOnce(
 
   renderer.heading = ({ tokens, depth }) => {
     const inner = renderer.parser.parseInline(tokens)
-    const plain = inner.replace(/<[^>]+>/g, '').trim()
+    const plain = decodeHtmlEntities(inner.replace(/<[^>]+>/g, ''))
+      .replace(/^#+\s*/, '')
+      .replace(/\s+#+$/, '')
+      .trim()
     if (depth <= 3) {
       const base = slugifyHeading(plain)
       const count = seenSlugs.get(base) ?? 0

@@ -7,10 +7,13 @@ import {
   FilePlus2,
   FolderOpen,
   Search,
+  Trash2,
 } from 'lucide-react'
 import { dbClient } from '~/core/storage/db-client'
 import { parseFrontmatter } from '~/core/markdown/frontmatter'
+import { invalidateNoteCache } from '~/core/markdown/render'
 import type { NoteRecord } from '~/core/storage/types'
+import { ResponsiveDialog } from '~/components/Drawer/ResponsiveDialog'
 import { MobileDock } from '~/components/AppShell/MobileDock'
 import { PRIVATE_ROBOTS, canonicalLink, pageMeta } from '~/core/seo/site'
 
@@ -47,6 +50,8 @@ function LibraryHomePage() {
   const [query, setQuery] = useState('')
   const [importOpen, setImportOpen] = useState(false)
   const [importMounted, setImportMounted] = useState(false)
+  const [noteToDelete, setNoteToDelete] = useState<EnrichedNote | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const loadLibrary = async () => {
     setLoading(true)
@@ -119,6 +124,19 @@ function LibraryHomePage() {
   const handleImport = async (rawMd: string) => {
     await dbClient.importNote(rawMd)
     await loadLibrary()
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!noteToDelete) return
+    setDeleting(true)
+    try {
+      await dbClient.deleteNote(noteToDelete.id)
+      invalidateNoteCache(noteToDelete.id)
+      setNotes((prev) => prev.filter((n) => n.id !== noteToDelete.id))
+      setNoteToDelete(null)
+    } finally {
+      setDeleting(false)
+    }
   }
 
   return (
@@ -264,53 +282,74 @@ function LibraryHomePage() {
 
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {items.map((note) => (
-                    <Link
+                    <div
                       key={note.id}
-                      to="/note/$noteId"
-                      params={{ noteId: note.id }}
-                      className="group flex flex-col justify-between rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-accent/60 hover:bg-surface-hover"
+                      className="group relative flex flex-col justify-between rounded-lg border border-border-subtle bg-surface p-4 transition-colors hover:border-accent/60 hover:bg-surface-hover"
                     >
-                      <div>
-                        <h3 className="text-sm font-semibold leading-snug text-text-primary group-hover:text-accent">
-                          {note.title}
-                        </h3>
-                        {note.topic && note.topic !== note.title && (
-                          <p className="mt-1 text-xs text-text-secondary">{note.topic}</p>
-                        )}
-                        {note.tags.length > 0 && (
-                          <div className="mt-3 flex flex-wrap gap-1.5">
-                            {note.tags.slice(0, 4).map((tag) => (
-                              <span
-                                key={tag}
-                                className="rounded border border-border-subtle bg-canvas px-1.5 py-0.5 text-[10px] text-text-muted"
-                              >
-                                {tag}
-                              </span>
-                            ))}
+                      <Link
+                        to="/note/$noteId"
+                        params={{ noteId: note.id }}
+                        className="flex flex-1 flex-col justify-between"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="text-sm font-semibold leading-snug text-text-primary group-hover:text-accent">
+                              {note.title}
+                            </h3>
+                            <span className="h-6 w-6 shrink-0" aria-hidden="true" />
                           </div>
-                        )}
-                      </div>
-
-                      <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-3 text-[11px] tabular-nums text-text-muted">
-                        <div className="flex items-center gap-3">
-                          <span className="inline-flex items-center gap-1" title="Bookmarks used">
-                            <Bookmark className="h-3 w-3" aria-hidden="true" />
-                            {note.bookmarkCount}/7
-                          </span>
-                          <span className="inline-flex items-center gap-1" title="Recall checks logged">
-                            <Brain className="h-3 w-3" aria-hidden="true" />
-                            {note.recallCount}
-                          </span>
+                          {note.topic && note.topic !== note.title && (
+                            <p className="mt-1 text-xs text-text-secondary">{note.topic}</p>
+                          )}
+                          {note.tags.length > 0 && (
+                            <div className="mt-3 flex flex-wrap gap-1.5">
+                              {note.tags.slice(0, 4).map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="rounded border border-border-subtle bg-canvas px-1.5 py-0.5 text-[10px] text-text-muted"
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                        {note.weakCount > 0 ? (
-                          <span className="text-(--hl-recall-miss)">
-                            {note.weakCount} weak
-                          </span>
-                        ) : (
-                          <span>{note.source ?? 'local'}</span>
-                        )}
-                      </div>
-                    </Link>
+
+                        <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-3 text-[11px] tabular-nums text-text-muted">
+                          <div className="flex items-center gap-3">
+                            <span className="inline-flex items-center gap-1" title="Bookmarks used">
+                              <Bookmark className="h-3 w-3" aria-hidden="true" />
+                              {note.bookmarkCount}/7
+                            </span>
+                            <span className="inline-flex items-center gap-1" title="Recall checks logged">
+                              <Brain className="h-3 w-3" aria-hidden="true" />
+                              {note.recallCount}
+                            </span>
+                          </div>
+                          {note.weakCount > 0 ? (
+                            <span className="text-(--hl-recall-miss)">
+                              {note.weakCount} weak
+                            </span>
+                          ) : (
+                            <span className="truncate max-w-[120px]" title={note.source ?? 'local'}>
+                              {note.source ?? 'local'}
+                            </span>
+                          )}
+                        </div>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setNoteToDelete(note)
+                        }}
+                        title={`Delete “${note.title}”`}
+                        aria-label={`Delete ${note.title}`}
+                        className="absolute top-3 right-3 inline-flex h-7 w-7 items-center justify-center rounded text-text-muted opacity-80 transition-colors hover:bg-(--hl-recall-miss)/15 hover:text-(--hl-recall-miss) hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
                   ))}
                 </div>
               </section>
@@ -328,6 +367,45 @@ function LibraryHomePage() {
           />
         </Suspense>
       )}
+      <ResponsiveDialog
+        open={noteToDelete !== null}
+        title="Delete note?"
+        ariaLabel="Confirm note deletion"
+        onClose={() => {
+          if (!deleting) setNoteToDelete(null)
+        }}
+      >
+        <div className="space-y-4">
+          <div className="rounded-md border border-(--hl-recall-miss)/40 bg-(--hl-recall-miss)/10 p-3 text-xs leading-relaxed text-text-primary">
+            This will permanently delete{' '}
+            <strong className="font-semibold text-(--hl-recall-miss)">
+              “{noteToDelete?.title}”
+            </strong>{' '}
+            along with all its highlights, bookmarks, and recall history on this device. This cannot be undone.
+          </div>
+
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => setNoteToDelete(null)}
+              className="rounded-md border border-border-strong bg-canvas px-3.5 py-2 text-xs font-medium text-text-primary hover:bg-surface-hover disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => void handleConfirmDelete()}
+              className="inline-flex items-center gap-1.5 rounded-md bg-(--hl-recall-miss) px-3.5 py-2 text-xs font-semibold text-[#111317] hover:opacity-90 disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {deleting ? 'Deleting…' : 'Delete note'}
+            </button>
+          </div>
+        </div>
+      </ResponsiveDialog>
+
       <MobileDock />
     </div>
   )

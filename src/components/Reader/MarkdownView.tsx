@@ -182,42 +182,43 @@ export function MarkdownView({
     if (mermaidNodes.length === 0) return
 
     let cancelled = false
-    import('mermaid').then(async ({ default: mermaid }) => {
-      if (cancelled) return
-      if (typeof document !== 'undefined' && document.fonts?.ready) {
-        await document.fonts.ready.catch(() => {})
-      }
-      if (cancelled) return
-      mermaid.initialize({
-        startOnLoad: false,
-        theme: 'base',
-        themeVariables: {
-          background: '#21252b',
-          primaryColor: '#2b303a',
-          primaryTextColor: '#d6dbe2',
-          primaryBorderColor: '#3e4654',
-          lineColor: '#7eb2cc',
-          secondaryColor: '#282d35',
-          tertiaryColor: '#1a1d21',
-          fontFamily: '"Instrument Sans", system-ui, sans-serif',
-        },
-        securityLevel: 'strict',
-      })
-      for (let i = 0; i < mermaidNodes.length; i++) {
-        const node = mermaidNodes[i]
-        const code = node.dataset.mermaid
-        if (!code) continue
-        try {
-          const { svg } = await mermaid.render(`ospre-mmd-${Date.now()}-${i}`, code)
-          if (!cancelled) {
-            node.innerHTML = svg
-            node.dataset.mermaidRendered = 'true'
+    import('mermaid')
+      .then(async ({ default: mermaid }) => {
+        if (cancelled) return
+        mermaid.initialize({
+          startOnLoad: false,
+          theme: 'base',
+          themeVariables: {
+            background: '#21252b',
+            primaryColor: '#2b303a',
+            primaryTextColor: '#d6dbe2',
+            primaryBorderColor: '#3e4654',
+            lineColor: '#7eb2cc',
+            secondaryColor: '#282d35',
+            tertiaryColor: '#1a1d21',
+            fontFamily: '"Instrument Sans", system-ui, sans-serif',
+          },
+          securityLevel: 'strict',
+        })
+        for (let i = 0; i < mermaidNodes.length; i++) {
+          if (cancelled) return
+          const node = mermaidNodes[i]
+          const code = (node.dataset.mermaid || node.querySelector('code')?.textContent || '').trim()
+          if (!code) continue
+          try {
+            const { svg } = await mermaid.render(`ospre-mmd-${Date.now()}-${i}`, code)
+            if (!cancelled) {
+              node.innerHTML = svg
+              node.dataset.mermaidRendered = 'true'
+            }
+          } catch (err) {
+            console.warn('[ospre] Mermaid render failed:', err)
           }
-        } catch {
-          // Keep raw code fallback if diagram syntax is invalid
         }
-      }
-    })
+      })
+      .catch((err) => {
+        console.warn('[ospre] Failed to load Mermaid:', err)
+      })
     return () => {
       cancelled = true
     }

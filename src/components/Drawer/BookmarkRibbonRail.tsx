@@ -7,6 +7,7 @@ import {
   type BookmarkSlot,
 } from '~/core/spacing/bookmarks'
 import type { BookmarkRecord } from '~/core/storage/types'
+import { useIsMobile } from '~/hooks/useIsMobile'
 import { BottomSheet } from './BottomSheet'
 
 interface BookmarkRibbonRailProps {
@@ -159,17 +160,9 @@ export function BookmarkRibbonRail({
   const [dragTop, setDragTop] = useState<number>(0)
   const [previewLine, setPreviewLine] = useState<string>('')
   const [listOpen, setListOpen] = useState(false)
-  const [isMobile, setIsMobile] = useState(false)
+  const isMobile = useIsMobile()
   const [droppedPreview, setDroppedPreview] = useState<DroppedPreview | null>(null)
   const dropPreviewTimerRef = useRef<number | null>(null)
-
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 639px)')
-    const sync = () => setIsMobile(mq.matches)
-    sync()
-    mq.addEventListener('change', sync)
-    return () => mq.removeEventListener('change', sync)
-  }, [])
 
   useEffect(
     () => () => {
@@ -375,10 +368,16 @@ export function BookmarkRibbonRail({
                 }}
                 className="min-w-0 flex-1 text-left"
               >
-                <div className="line-clamp-1 text-xs font-medium text-text-primary group-hover:text-accent">
+                <div
+                  title={bm.title}
+                  className="line-clamp-1 text-xs font-medium text-text-primary group-hover:text-accent"
+                >
                   {bm.title}
                 </div>
-                <p className="mt-0.5 line-clamp-1 text-[11px] text-text-secondary">
+                <p
+                  title={bm.anchorTextEstimate}
+                  className="mt-0.5 line-clamp-1 text-[11px] text-text-secondary"
+                >
                   {bm.anchorTextEstimate}
                 </p>
               </button>

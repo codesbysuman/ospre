@@ -100,7 +100,7 @@ export function InlineRecallCard({ context, onLogged, onRetry, onClose }: Inline
             <span>Active Recall</span>
           </div>
           {context.heading && (
-            <p className="mt-0.5 truncate text-[11px] text-text-muted">
+            <p title={context.heading} className="mt-0.5 truncate text-[11px] text-text-muted">
               From “{context.heading}”
             </p>
           )}

@@ -52,6 +52,7 @@ function OutlineNode({
         )}
         <button
           type="button"
+          title={node.text}
           onClick={() => onJumpToHeading(node.id)}
           className="min-w-0 flex-1 truncate text-left"
         >
