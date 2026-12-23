@@ -9,6 +9,7 @@ import {
   Search,
   Volume2,
 } from 'lucide-react'
+import { DownloadSkillLink } from '~/components/AppShell/DownloadSkillLink'
 import {
   DEFAULT_DESCRIPTION,
   SITE_NAME,
@@ -190,9 +191,13 @@ function LandingPage() {
               <Library className="h-4 w-4" aria-hidden="true" />
               Open Library
             </Link>
+            <DownloadSkillLink
+              className="inline-flex items-center gap-2 rounded-md border border-border-strong bg-surface px-5 py-2.5 text-sm font-medium text-text-primary hover:bg-surface-hover"
+              iconClassName="h-4 w-4 text-accent"
+            />
             <a
               href="#features"
-              className="inline-flex items-center gap-2 rounded-md border border-border-strong bg-surface px-5 py-2.5 text-sm font-medium text-text-primary hover:bg-surface-hover"
+              className="inline-flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium text-text-secondary hover:text-text-primary"
             >
               See what you can do
             </a>

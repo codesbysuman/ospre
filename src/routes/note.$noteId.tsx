@@ -560,6 +560,25 @@ function ReaderWorkspace() {
     setSheetOpen(false)
   }
 
+  const savedPanel = (
+    <BookmarksTab
+      highlights={highlights}
+      studyItems={studyItems}
+      isDraggingText={isDraggingText}
+      onDropTextHighlight={handleDropTextHighlight}
+      onJumpToHighlight={handleJumpToHighlight}
+      onDeleteHighlight={async (id) => {
+        await dbClient.deleteHighlight(id)
+        setHighlights((prev) => prev.filter((h) => h.id !== id))
+      }}
+      onJumpToStudyItem={handleJumpToStudyItem}
+      onDeleteStudyItem={async (id) => {
+        await dbClient.deleteStudyItem(id)
+        setStudyItems((prev) => prev.filter((i) => i.id !== id))
+      }}
+    />
+  )
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-canvas pb-20 text-text-primary md:pb-0">
@@ -693,22 +712,7 @@ function ReaderWorkspace() {
             aria-label="Saved highlights and study items"
             className="sticky top-12 hidden h-[calc(100vh-3rem)] w-80 shrink-0 overflow-y-auto border-l border-border-subtle bg-surface/50 px-3.5 py-5 xl:block"
           >
-            <BookmarksTab
-              highlights={highlights}
-              studyItems={studyItems}
-              isDraggingText={isDraggingText}
-              onDropTextHighlight={handleDropTextHighlight}
-              onJumpToHighlight={handleJumpToHighlight}
-              onDeleteHighlight={async (id) => {
-                await dbClient.deleteHighlight(id)
-                setHighlights((prev) => prev.filter((h) => h.id !== id))
-              }}
-              onJumpToStudyItem={handleJumpToStudyItem}
-              onDeleteStudyItem={async (id) => {
-                await dbClient.deleteStudyItem(id)
-                setStudyItems((prev) => prev.filter((i) => i.id !== id))
-              }}
-            />
+            {savedPanel}
           </aside>
         )}
 
@@ -739,24 +743,7 @@ function ReaderWorkspace() {
             ))}
           </div>
 
-          {sheetTab === 'bookmarks' && (
-            <BookmarksTab
-              highlights={highlights}
-              studyItems={studyItems}
-              isDraggingText={isDraggingText}
-              onDropTextHighlight={handleDropTextHighlight}
-              onJumpToHighlight={handleJumpToHighlight}
-              onDeleteHighlight={async (id) => {
-                await dbClient.deleteHighlight(id)
-                setHighlights((prev) => prev.filter((h) => h.id !== id))
-              }}
-              onJumpToStudyItem={handleJumpToStudyItem}
-              onDeleteStudyItem={async (id) => {
-                await dbClient.deleteStudyItem(id)
-                setStudyItems((prev) => prev.filter((i) => i.id !== id))
-              }}
-            />
-          )}
+          {sheetTab === 'bookmarks' && savedPanel}
 
           {sheetTab === 'index' && (
             <IndexTab

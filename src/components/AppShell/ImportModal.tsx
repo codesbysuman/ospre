@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { Check, Copy, FileUp, X } from 'lucide-react'
-import { BottomSheet } from '~/components/Drawer/BottomSheet'
-import { NOTE_AI_PROMPT } from '~/core/prompts/ai-prompts'
+import { useRef, useState } from 'react'
+import { MotionConfig } from 'motion/react'
+import { FileUp } from 'lucide-react'
+import { DownloadSkillLink } from '~/components/AppShell/DownloadSkillLink'
+import { ResponsiveDialog } from '~/components/Drawer/ResponsiveDialog'
 
 interface ImportModalProps {
   open: boolean
@@ -14,17 +14,7 @@ export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
   const [markdown, setMarkdown] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [copiedPrompt, setCopiedPrompt] = useState(false)
-  const [isMobile, setIsMobile] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 639px)')
-    const sync = () => setIsMobile(mq.matches)
-    sync()
-    mq.addEventListener('change', sync)
-    return () => mq.removeEventListener('change', sync)
-  }, [])
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -60,22 +50,7 @@ export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
   const formContent = (
     <form onSubmit={handleSubmit} className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-dashed border-border-strong bg-canvas/60 px-3 py-2.5">
-        <button
-          type="button"
-          onClick={() => {
-            void navigator.clipboard.writeText(NOTE_AI_PROMPT)
-            setCopiedPrompt(true)
-            window.setTimeout(() => setCopiedPrompt(false), 2000)
-          }}
-          className="inline-flex items-center gap-1.5 rounded border border-border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-text-secondary hover:border-accent hover:text-text-primary"
-        >
-          {copiedPrompt ? (
-            <Check className="h-3.5 w-3.5 text-(--hl-recall-sure)" aria-hidden="true" />
-          ) : (
-            <Copy className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-          )}
-          {copiedPrompt ? 'Prompt Copied' : 'Copy AI Note Prompt'}
-        </button>
+        <DownloadSkillLink />
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
@@ -101,7 +76,7 @@ export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
         <textarea
           id="paste-md-input"
           name="raw_md"
-          rows={isMobile ? 7 : 9}
+          rows={8}
           value={markdown}
           onChange={(e) => setMarkdown(e.target.value)}
           placeholder={'# Lecture Notes\n\nPaste standard Markdown or YAML frontmatter…'}
@@ -135,60 +110,17 @@ export function ImportModal({ open, onClose, onImport }: ImportModalProps) {
     </form>
   )
 
-  if (isMobile) {
-    return (
-      <BottomSheet
+  return (
+    <MotionConfig reducedMotion="user">
+      <ResponsiveDialog
         open={open}
         title="Import Markdown Note"
         ariaLabel="Import Markdown note"
         onClose={onClose}
+        maxWidthClass="max-w-xl"
       >
         {formContent}
-      </BottomSheet>
-    )
-  }
-
-  return (
-    <MotionConfig reducedMotion="user">
-      <AnimatePresence>
-        {open && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-[2px]"
-          onClick={onClose}
-        >
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="import-modal-title"
-            initial={{ opacity: 0, y: 10, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl rounded-lg border border-border-strong bg-surface p-5 overscroll-contain"
-          >
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 id="import-modal-title" className="text-base font-semibold text-text-primary">
-                Import Markdown Note
-              </h2>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close import dialog"
-                className="inline-flex h-7 w-7 items-center justify-center rounded text-text-secondary hover:bg-surface-hover hover:text-text-primary"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            {formContent}
-          </motion.div>
-        </motion.div>
-        )}
-      </AnimatePresence>
+      </ResponsiveDialog>
     </MotionConfig>
   )
 }

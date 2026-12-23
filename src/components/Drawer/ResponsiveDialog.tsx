@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { X } from 'lucide-react'
+import { useEscapeKey } from '~/hooks/useEscapeKey'
 import { useIsMobile } from '~/hooks/useIsMobile'
 import { BottomSheet } from './BottomSheet'
 
@@ -27,15 +27,7 @@ export function ResponsiveDialog({
   children,
 }: ResponsiveDialogProps) {
   const isMobile = useIsMobile()
-
-  useEffect(() => {
-    if (!open || isMobile) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, isMobile, onClose])
+  useEscapeKey(open && !isMobile, onClose)
 
   if (isMobile) {
     return (

@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { motion } from 'motion/react'
 import { ArrowUpRight, BookOpen, X } from 'lucide-react'
+import { useEscapeKey } from '~/hooks/useEscapeKey'
 import { useIsMobile } from '~/hooks/useIsMobile'
 import { BottomSheet } from '~/components/Drawer/BottomSheet'
 import type { ResolvedContext } from '~/core/context-resolver/resolver'
@@ -25,14 +26,7 @@ export function DoubtPopover({
   onClose,
 }: DoubtPopoverProps) {
   const isMobile = useIsMobile()
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
+  useEscapeKey(true, onClose)
 
   const analysis = useMemo(
     () =>

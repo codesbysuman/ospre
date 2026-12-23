@@ -81,6 +81,10 @@ function escapeHtml(val: string): string {
     .replace(/>/g, '&gt;')
 }
 
+function studyWidgetHtml(kind: string, inner: string): string {
+  return `<div class="ospre-study-widget my-5 rounded-lg border border-border-strong bg-surface p-4 font-sans" data-study-kind="${kind}">${inner}</div>\n`
+}
+
 function renderInlineMd(val: string): string {
   return marked.parseInline(val, { async: false, gfm: true }) as string
 }
@@ -132,20 +136,32 @@ export function renderMarkdownOnce(
             return `<button type="button" ${isStatic ? 'disabled' : `data-mcq-opt="${escapeAttr(o.key)}" data-answer="${escapeAttr(parsed.answer)}"`} class="ospre-mcq-opt flex w-full items-center gap-2 rounded border ${borderClass} px-3 py-2 text-left text-xs text-text-primary ${isStatic ? '' : 'hover:border-accent'}"><span class="font-mono font-semibold text-accent">${escapeHtml(o.key)}</span><span>${renderInlineMd(o.text)}</span></button>`
           })
           .join('')
-        return `<div class="ospre-study-widget my-5 rounded-lg border border-border-strong bg-surface p-4 font-sans" data-study-kind="mcq"><div class="mb-2.5 text-xs font-semibold text-text-primary">${renderInlineMd(parsed.question)}</div><div class="space-y-1.5">${optsHtml}</div>${parsed.explanation ? `<p class="ospre-mcq-exp mt-2.5 ${isStatic ? '' : 'hidden '}text-xs text-text-secondary">${renderInlineMd(parsed.explanation)}</p>` : ''}</div>\n`
+        return studyWidgetHtml(
+          'mcq',
+          `<div class="mb-2.5 text-xs font-semibold text-text-primary">${renderInlineMd(parsed.question)}</div><div class="space-y-1.5">${optsHtml}</div>${parsed.explanation ? `<p class="ospre-mcq-exp mt-2.5 ${isStatic ? '' : 'hidden '}text-xs text-text-secondary">${renderInlineMd(parsed.explanation)}</p>` : ''}`,
+        )
       }
       if (parsed?.kind === 'flashcard') {
-        return `<div class="ospre-study-widget my-5 rounded-lg border border-border-strong bg-surface p-4 font-sans" data-study-kind="flashcard"><div class="text-xs font-semibold text-text-primary">${renderInlineMd(parsed.front)}</div><div class="ospre-fc-back mt-2.5 hidden border-t border-border-subtle pt-2.5 text-xs text-text-secondary">${renderInlineMd(parsed.back)}</div><button type="button" data-fc-toggle="true" class="mt-3 rounded border border-border-subtle bg-canvas px-2.5 py-1 text-[11px] font-medium text-accent hover:border-accent">Flip Answer</button></div>\n`
+        return studyWidgetHtml(
+          'flashcard',
+          `<div class="text-xs font-semibold text-text-primary">${renderInlineMd(parsed.front)}</div><div class="ospre-fc-back mt-2.5 hidden border-t border-border-subtle pt-2.5 text-xs text-text-secondary">${renderInlineMd(parsed.back)}</div><button type="button" data-fc-toggle="true" class="mt-3 rounded border border-border-subtle bg-canvas px-2.5 py-1 text-[11px] font-medium text-accent hover:border-accent">Flip Answer</button>`,
+        )
       }
       if (parsed?.kind === 'qna') {
         const isStatic = parsed.mode === 'static'
-        return `<div class="ospre-study-widget my-5 rounded-lg border border-border-strong bg-surface p-4 font-sans" data-study-kind="qna"><div class="text-xs font-semibold text-text-primary">${renderInlineMd(parsed.question)}</div><div class="ospre-qna-ans mt-2.5 ${isStatic ? '' : 'hidden '}border-t border-border-subtle pt-2.5 text-xs text-text-secondary">${renderInlineMd(parsed.answer)}</div>${isStatic ? '' : '<button type="button" data-qna-toggle="true" class="mt-3 rounded border border-border-subtle bg-canvas px-2.5 py-1 text-[11px] font-medium text-accent hover:border-accent">Reveal Answer</button>'}</div>\n`
+        return studyWidgetHtml(
+          'qna',
+          `<div class="text-xs font-semibold text-text-primary">${renderInlineMd(parsed.question)}</div><div class="ospre-qna-ans mt-2.5 ${isStatic ? '' : 'hidden '}border-t border-border-subtle pt-2.5 text-xs text-text-secondary">${renderInlineMd(parsed.answer)}</div>${isStatic ? '' : '<button type="button" data-qna-toggle="true" class="mt-3 rounded border border-border-subtle bg-canvas px-2.5 py-1 text-[11px] font-medium text-accent hover:border-accent">Reveal Answer</button>'}`,
+        )
       }
       if (parsed?.kind === 'tf') {
         const isStatic = parsed.mode === 'static'
         const trueCls = isStatic && parsed.answer === 'true' ? 'border-(--hl-recall-sure) bg-(--hl-recall-sure)/10' : 'border-border-subtle bg-canvas'
         const falseCls = isStatic && parsed.answer === 'false' ? 'border-(--hl-recall-sure) bg-(--hl-recall-sure)/10' : 'border-border-subtle bg-canvas'
-        return `<div class="ospre-study-widget my-5 rounded-lg border border-border-strong bg-surface p-4 font-sans" data-study-kind="tf"><div class="mb-2.5 text-xs font-semibold text-text-primary">${renderInlineMd(parsed.statement)}</div><div class="grid grid-cols-2 gap-2"><button type="button" ${isStatic ? 'disabled' : `data-tf-opt="true" data-answer="${escapeAttr(parsed.answer)}"`} class="rounded border ${trueCls} px-3 py-2 text-xs font-medium text-text-primary ${isStatic ? '' : 'hover:border-accent'}">True</button><button type="button" ${isStatic ? 'disabled' : `data-tf-opt="false" data-answer="${escapeAttr(parsed.answer)}"`} class="rounded border ${falseCls} px-3 py-2 text-xs font-medium text-text-primary ${isStatic ? '' : 'hover:border-accent'}">False</button></div>${parsed.explanation ? `<p class="ospre-tf-exp mt-2.5 ${isStatic ? '' : 'hidden '}text-xs text-text-secondary">${renderInlineMd(parsed.explanation)}</p>` : ''}</div>\n`
+        return studyWidgetHtml(
+          'tf',
+          `<div class="mb-2.5 text-xs font-semibold text-text-primary">${renderInlineMd(parsed.statement)}</div><div class="grid grid-cols-2 gap-2"><button type="button" ${isStatic ? 'disabled' : `data-tf-opt="true" data-answer="${escapeAttr(parsed.answer)}"`} class="rounded border ${trueCls} px-3 py-2 text-xs font-medium text-text-primary ${isStatic ? '' : 'hover:border-accent'}">True</button><button type="button" ${isStatic ? 'disabled' : `data-tf-opt="false" data-answer="${escapeAttr(parsed.answer)}"`} class="rounded border ${falseCls} px-3 py-2 text-xs font-medium text-text-primary ${isStatic ? '' : 'hover:border-accent'}">False</button></div>${parsed.explanation ? `<p class="ospre-tf-exp mt-2.5 ${isStatic ? '' : 'hidden '}text-xs text-text-secondary">${renderInlineMd(parsed.explanation)}</p>` : ''}`,
+        )
       }
     }
 
