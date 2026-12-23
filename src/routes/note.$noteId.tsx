@@ -64,7 +64,8 @@ function ReaderWorkspace() {
   const [notes, setNotes] = useState<NoteRecord[]>([])
   const [mode, setMode] = useState<'read' | 'edit'>('read')
   const [sheetOpen, setSheetOpen] = useState(false)
-  const [sheetTab, setSheetTab] = useState<'bookmarks' | 'index' | 'tools'>('bookmarks')
+  const [indexSheetOpen, setIndexSheetOpen] = useState(false)
+  const [sheetTab, setSheetTab] = useState<'bookmarks' | 'tools'>('bookmarks')
   const [isDraggingText, setIsDraggingText] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [importMounted, setImportMounted] = useState(false)
@@ -549,6 +550,7 @@ function ReaderWorkspace() {
   const handleJumpToHeading = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     setActiveHeadingId(id)
+    setIndexSheetOpen(false)
     setSheetOpen(false)
   }
 
@@ -588,8 +590,8 @@ function ReaderWorkspace() {
         mode={mode}
         fontScale={settings.fontScale}
         focusMode={settings.focusMode}
-        indexDrawerOpen={sheetOpen && sheetTab === 'index'}
-        bookmarksSheetOpen={sheetOpen && sheetTab === 'bookmarks'}
+        indexDrawerOpen={indexSheetOpen}
+        bookmarksSheetOpen={sheetOpen}
         onSelectNote={(id) => handleSelectNote(id)}
         onOpenImport={openImport}
         onOpenSearch={() => setSearchOpen(true)}
@@ -598,7 +600,14 @@ function ReaderWorkspace() {
         onResetFont={() => setFontScale(1)}
         onIncreaseFont={() => setFontScale(settings.fontScale + 0.08)}
         onToggleFocus={toggleFocusMode}
-        onOpenUnifiedSheet={() => setSheetOpen(true)}
+        onOpenIndexSheet={() => {
+          setSheetOpen(false)
+          setIndexSheetOpen(true)
+        }}
+        onOpenUnifiedSheet={() => {
+          setIndexSheetOpen(false)
+          setSheetOpen(true)
+        }}
       />
 
       <div className="flex min-h-[calc(100vh-3rem)]">
@@ -716,6 +725,20 @@ function ReaderWorkspace() {
           </aside>
         )}
 
+        {/* Standalone Index Bottom Sheet for Mobile/Tablet (< xl) */}
+        <BottomSheet
+          open={indexSheetOpen}
+          title="Index"
+          ariaLabel="Section index"
+          onClose={() => setIndexSheetOpen(false)}
+        >
+          <IndexTab
+            outline={rendered?.outline ?? []}
+            activeHeadingId={activeHeadingId}
+            onJumpToHeading={handleJumpToHeading}
+          />
+        </BottomSheet>
+
         {/* Unified Tabbed Bottom Sheet for Mobile/Tablet (< xl) */}
         <BottomSheet
           open={sheetOpen}
@@ -725,7 +748,6 @@ function ReaderWorkspace() {
           <div className="mb-3 flex items-center gap-1 rounded-md border border-border-subtle bg-canvas p-1">
             {([
               { id: 'bookmarks', label: 'Saved' },
-              { id: 'index', label: 'Index' },
               { id: 'tools', label: 'Tools' },
             ] as const).map(({ id, label }) => (
               <button
@@ -744,14 +766,6 @@ function ReaderWorkspace() {
           </div>
 
           {sheetTab === 'bookmarks' && savedPanel}
-
-          {sheetTab === 'index' && (
-            <IndexTab
-              outline={rendered?.outline ?? []}
-              activeHeadingId={activeHeadingId}
-              onJumpToHeading={handleJumpToHeading}
-            />
-          )}
 
           {sheetTab === 'tools' && (
             <div className="space-y-2 text-xs">

@@ -4,6 +4,7 @@ import {
   BookOpen,
   Eye,
   FilePlus2,
+  ListTree,
   Minus,
   PanelBottomOpen,
   Pencil,
@@ -31,6 +32,7 @@ interface TopBarProps {
   onResetFont: () => void
   onIncreaseFont: () => void
   onToggleFocus: () => void
+  onOpenIndexSheet: () => void
   onOpenUnifiedSheet: () => void
 }
 
@@ -50,6 +52,7 @@ export function TopBar({
   onResetFont,
   onIncreaseFont,
   onToggleFocus,
+  onOpenIndexSheet,
   onOpenUnifiedSheet,
 }: TopBarProps) {
   const [toolsOpen, setToolsOpen] = useState(false)
@@ -202,12 +205,27 @@ export function TopBar({
 
         <button
           type="button"
-          onClick={onOpenUnifiedSheet}
-          aria-expanded={indexDrawerOpen || bookmarksSheetOpen}
-          title="Open Index, Bookmarks & Tools"
-          aria-label="Open Index, Bookmarks and Tools sheet"
+          onClick={onOpenIndexSheet}
+          aria-expanded={indexDrawerOpen}
+          title="Open Index"
+          aria-label="Open section index"
           className={`inline-flex h-7 w-7 items-center justify-center rounded border xl:hidden ${
-            indexDrawerOpen || bookmarksSheetOpen
+            indexDrawerOpen
+              ? 'border-accent bg-(--accent-primary-muted) text-accent'
+              : 'border-border-subtle bg-surface text-text-secondary hover:text-text-primary'
+          }`}
+        >
+          <ListTree className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenUnifiedSheet}
+          aria-expanded={bookmarksSheetOpen}
+          title="Open Saved & Tools"
+          aria-label="Open Saved and Tools sheet"
+          className={`inline-flex h-7 w-7 items-center justify-center rounded border xl:hidden ${
+            bookmarksSheetOpen
               ? 'border-accent bg-(--accent-primary-muted) text-accent'
               : 'border-border-subtle bg-surface text-text-secondary hover:text-text-primary'
           }`}
