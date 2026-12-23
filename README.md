@@ -4,7 +4,7 @@ A local-first active-recall Markdown reader. Import or paste your study notes, h
 
 ## Features
 
-- **Local-First Library (`/home`)**: Import `.md` files or paste Markdown directly, filter by subject or tag, and search across notes. Notes, highlights, bookmarks, and recall logs stay in the browser (SQLite WASM / local fallback).
+- **Local-First Library (`/home`)**: Import `.md` files or paste Markdown directly, filter by subject or tag, delete notes with a confirmation dialog, and search across notes. Notes, highlights, bookmarks, and recall logs stay in the browser (SQLite WASM / local fallback).
 - **Eye-Calming Reader (`/note/$noteId`)**: Soft dark slate palette with customizable font scale, Focus/Dim mode, section outline sidebar, and global search (`Cmd/Ctrl + K`).
 - **W3C Web Annotation Highlighting**: Built on `dom-anchor-text-position` and `dom-anchor-text-quote` (`diff-match-patch` fallback) for exact multi-line, multi-bullet, heading, inline-formatted, and duplicate-word highlights without mutating your Markdown source.
 - **Draggable Margin Bookmarks**: Up to 7 color-coded ribbon bookmarks that anchor to text blocks and work smoothly on both desktop and mobile touch.
@@ -16,7 +16,8 @@ A local-first active-recall Markdown reader. Import or paste your study notes, h
   - Auto-scrolling GFM tables and fenced code blocks.
   - Interactive & static study blocks: `mcq`, `mcq-static`, `qna`, `qna-static`, `tf` / `truefalse`, `tf-static`, and `flashcard`.
 - **Read Aloud**: Listen to any selected passage using browser text-to-speech.
-- **AI Note Prompt**: Built-in copyable prompt (`NOTE_AI_PROMPT`) tailored to Ospre's supported Markdown and study block formats.
+- **Downloadable AI Notes Skill**: Download `SKILL.md` (`/ospre-notes-skill.md`) directly from the landing page or Import modal so any AI can generate notes tailored to Ospre's exact rendering and study blocks.
+- **Responsive Popups**: Uses bottom sheets on mobile and centered modal dialogs on desktop (`ResponsiveDialog`), with the browser's default context menu disabled outside form fields for a cleaner reading experience.
 
 ## Tech Stack
 
