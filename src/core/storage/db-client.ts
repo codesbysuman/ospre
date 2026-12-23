@@ -293,11 +293,12 @@ class OspreDbClient {
     this.persistLocalSnapshot()
   }
 
-  async listBookmarks(noteId: string): Promise<BookmarkRecord[]> {
+  async listBookmarks(noteId?: string): Promise<BookmarkRecord[]> {
     await this.init()
-    return this.snapshot.bookmarks
-      .filter((b) => b.noteId === noteId)
-      .sort((a, b) => a.colorSlot - b.colorSlot)
+    const items = noteId
+      ? this.snapshot.bookmarks.filter((b) => b.noteId === noteId)
+      : [...this.snapshot.bookmarks]
+    return items.sort((a, b) => a.colorSlot - b.colorSlot)
   }
 
   async addBookmark(input: {

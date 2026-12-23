@@ -17,6 +17,7 @@ export interface RenderedNoteResult {
   outline: OutlineHeading[]
 }
 
+const MAX_RENDER_CACHE_SIZE = 50
 const renderCache = new Map<string, RenderedNoteResult>()
 
 function fallbackSanitize(html: string): string {
@@ -190,6 +191,10 @@ export function renderMarkdownOnce(
     outline: buildOutlineTree(headings),
   }
 
+  if (renderCache.size >= MAX_RENDER_CACHE_SIZE) {
+    const oldestKey = renderCache.keys().next().value
+    if (oldestKey !== undefined) renderCache.delete(oldestKey)
+  }
   renderCache.set(cacheKey, result)
   return result
 }

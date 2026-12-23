@@ -50,26 +50,39 @@ function LibraryHomePage() {
 
   const loadLibrary = async () => {
     setLoading(true)
-    const rawNotes = await dbClient.listNotes()
-    const enriched = await Promise.all(
-      rawNotes.map(async (note) => {
-        const [bms, logs] = await Promise.all([
-          dbClient.listBookmarks(note.id),
-          dbClient.listRecallLogs(note.id),
-        ])
-        const { frontmatter } = parseFrontmatter(note.rawMd)
-        return {
-          ...note,
-          subject: frontmatter.subject || note.subject || 'General',
-          topic: frontmatter.topic,
-          source: frontmatter.source,
-          tags: frontmatter.tags,
-          bookmarkCount: bms.length,
-          recallCount: logs.length,
-          weakCount: logs.filter((l) => l.isHighConfidenceError || l.score < 50).length,
-        }
-      }),
-    )
+    const [rawNotes, allBookmarks, allLogs] = await Promise.all([
+      dbClient.listNotes(),
+      dbClient.listBookmarks(),
+      dbClient.listRecallLogs(),
+    ])
+
+    const bmCounts = new Map<string, number>()
+    for (const bm of allBookmarks) {
+      bmCounts.set(bm.noteId, (bmCounts.get(bm.noteId) ?? 0) + 1)
+    }
+
+    const logCounts = new Map<string, { total: number; weak: number }>()
+    for (const log of allLogs) {
+      const cur = logCounts.get(log.noteId) ?? { total: 0, weak: 0 }
+      cur.total += 1
+      if (log.isHighConfidenceError || log.score < 50) cur.weak += 1
+      logCounts.set(log.noteId, cur)
+    }
+
+    const enriched: EnrichedNote[] = rawNotes.map((note) => {
+      const { frontmatter } = parseFrontmatter(note.rawMd)
+      const stats = logCounts.get(note.id) ?? { total: 0, weak: 0 }
+      return {
+        ...note,
+        subject: frontmatter.subject || note.subject || 'General',
+        topic: frontmatter.topic,
+        source: frontmatter.source,
+        tags: frontmatter.tags,
+        bookmarkCount: bmCounts.get(note.id) ?? 0,
+        recallCount: stats.total,
+        weakCount: stats.weak,
+      }
+    })
     setNotes(enriched)
     setLoading(false)
   }

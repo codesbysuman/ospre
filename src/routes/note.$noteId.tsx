@@ -88,7 +88,7 @@ function ReaderWorkspace() {
   // Selection & active recall states
   const [selectionRect, setSelectionRect] = useState<SelectionRect | null>(null)
   const [resolvedCtx, setResolvedCtx] = useState<ResolvedContext | null>(null)
-  const [pendingAnchor, setPendingAnchor] = useState<HighlightAnchor | null>(null)
+  const pendingRangeRef = useRef<Range | null>(null)
   const [highlightColor, setHighlightColor] = useState<string>('#d49b4b')
   const [readAloudText, setReadAloudText] = useState<string | null>(null)
   const [doubtCtx, setDoubtCtx] = useState<ResolvedContext | null>(null)
@@ -189,6 +189,7 @@ function ReaderWorkspace() {
   useEffect(() => {
     if (!noteId || mode !== 'read') return
     let timer: number | undefined
+    let cachedBlocks: Element[] | null = null
 
     const saveCurrentAnchor = () => {
       const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
@@ -196,9 +197,11 @@ function ReaderWorkspace() {
       let text = ''
       const article = articleRef.current
       if (article) {
-        const blocks = Array.from(article.querySelectorAll('p, h1, h2, h3, h4, li, blockquote'))
+        if (!cachedBlocks || cachedBlocks.length === 0 || !article.contains(cachedBlocks[0])) {
+          cachedBlocks = Array.from(article.querySelectorAll('p, h1, h2, h3, h4, li, blockquote'))
+        }
         const topLine = 64
-        const visible = blocks.find((b) => b.getBoundingClientRect().bottom > topLine)
+        const visible = cachedBlocks.find((b) => b.getBoundingClientRect().bottom > topLine)
         if (visible) {
           text = (visible.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
         }
@@ -391,9 +394,7 @@ function ReaderWorkspace() {
       fullNoteBody: rendered?.body ?? '',
     })
 
-    const article = articleRef.current
-    const anchor = article ? captureHighlightAnchor(article, range) : null
-    setPendingAnchor(anchor)
+    pendingRangeRef.current = range.cloneRange()
     setResolvedCtx(ctx)
     setSelectionRect({
       top: rect.top,
@@ -459,9 +460,16 @@ function ReaderWorkspace() {
     showToast('Highlighted & saved')
   }
 
+  const capturePendingAnchor = (): HighlightAnchor | null => {
+    const article = articleRef.current
+    const range = pendingRangeRef.current
+    if (!article || !range) return null
+    return captureHighlightAnchor(article, range)
+  }
+
   const handleHighlightSelection = async (color: string) => {
     if (!activeNote || !resolvedCtx) return
-    const anchor = pendingAnchor
+    const anchor = capturePendingAnchor()
     const created = await dbClient.addHighlight({
       noteId: activeNote.id,
       exactText: anchor?.exactText ?? resolvedCtx.selectedText,
@@ -477,7 +485,7 @@ function ReaderWorkspace() {
         ? prev.map((h) => (h.id === created.id ? created : h))
         : [created, ...prev],
     )
-    setPendingAnchor(null)
+    pendingRangeRef.current = null
     setSelectionRect(null)
     window.getSelection()?.removeAllRanges()
     showToast('Highlighted in note')
@@ -861,11 +869,12 @@ function ReaderWorkspace() {
               setSelectionRect(null)
             }}
             onRecall={() => {
+              const anchor = capturePendingAnchor()
               setRecallCtx(resolvedCtx)
-              setRecallAnchor(pendingAnchor)
+              setRecallAnchor(anchor)
               setRecallRevealed(false)
               setDoubtCtx(null)
-              setPendingAnchor(null)
+              pendingRangeRef.current = null
               setSelectionRect(null)
               window.getSelection()?.removeAllRanges()
             }}
