@@ -2,6 +2,7 @@
 
 
 [![Live](https://img.shields.io/badge/Visit_Site-blue?style=for-the-badge)](https://ospre.codesbysuman.workers.dev)
+
 **Link:** [https://ospre.codesbysuman.workers.dev](https://ospre.codesbysuman.workers.dev)
 
 A local-first active-recall Markdown reader. Import or paste your study notes, highlight passages with W3C Web Annotation anchoring, place color-coded margin bookmarks, blur phrases in place for Recall (write, speak, or scan with local OCR), and interact with embedded study blocks — all stored privately in your browser.
